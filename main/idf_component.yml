@@ -1,0 +1,6 @@
+## IDF Component Manager Manifest File
+dependencies:
+  espressif/usb:
+    version: "^1.0.0"
+  espressif/mdns:
+    version: "^1.8.0"

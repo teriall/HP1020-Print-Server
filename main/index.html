@@ -1,0 +1,117 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HP1020 Print Server</title>
+<style>
+*{box-sizing:border-box}body{background:#f1f5f6;color:#172e3b;font:16px/1.5 system-ui;margin:0}main{max-width:780px;padding:24px 16px;margin:auto}header,.row,.flex{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{font-weight:650;font-size:14px;color:#49606d;margin-bottom:24px}section{border-radius:20px;background:white;padding:clamp(18px,4vw,32px);margin-bottom:16px;border:1px solid #e1e9ec}h1,h2,p{margin:0}h1{font-size:clamp(23px,5vw,33px);letter-spacing:-.04em}h2{font-size:20px}p,small,label{color:#516874;font-size:14px}.hero{background:#123548;color:white;border:0}.hero p{color:#c3dbe5}.hero strong{display:inline-block;background:#274f60;padding:5px 12px;border-radius:20px;font-size:14px;margin:12px 0}.hero strong.ok{background:#a6f3cd;color:#104338}svg{width:105px}button,input{font:inherit;border:1px solid #c9d6dc;background:white;color:#17485c;border-radius:10px;padding:10px 14px;max-width:100%}input{display:block;width:100%;margin:6px 0 14px}button{cursor:pointer;font-size:14px;font-weight:600}button:hover{background:#edf5f5}button.primary{background:#076c68;color:white;border-color:#076c68}button:disabled{opacity:.5}.row{border-top:1px solid #e1e9ec;margin-top:16px;padding-top:16px}.row b,#network{overflow-wrap:anywhere;white-space:pre-wrap}.row span{color:#076c68;font-size:14px}.row button+button{margin-left:6px}#msg{color:#096863;font-weight:600;margin:12px 0}#msg.error{color:#b34326}summary{cursor:pointer;font-weight:600}form{margin-top:16px}footer{font-size:13px;color:#516874;text-align:center} @media(max-width:550px){svg{display:none}.flex{gap:7px}.row{align-items:flex-start}}
+#near button{display:flex;width:100%;justify-content:space-between;align-items:center;margin:6px 0;gap:12px;text-align:left;overflow-wrap:anywhere}#near small{white-space:nowrap}#scaninfo,#passmsg{margin:10px 0}#security[open] summary{margin-bottom:12px}#notice{color:#925016}#scan{color:#076c68}#near{max-height:270px;overflow:auto}#form{margin-top:20px}
+</style>
+<main><header><span>HP1020 Print Server</span><span id="live">Connecting…</span></header>
+<section class="hero flex"><div><h1>HP LaserJet 1020</h1><strong id="state">Checking USB…</strong><p id="detail"></p></div>
+<svg viewBox="0 0 110 110" fill="none" stroke="#adf0db" stroke-width="3" stroke-linejoin="round"><path d="M25 35V9h60v26M25 79H8V42q0-7 7-7h80q7 0 7 7v37H85"/><path d="M23 63h64M28 64v35h54V64M39 76h32m-32 10h22"/><circle cx="87" cy="49" r="2"/></svg></section>
+<section><details id="security"><summary>Administrator password</summary>
+<p id="notice" hidden>You are using the default password. Set a new one to protect your settings.</p>
+<p>Sign in as admin. This changes the web login only. HTTP is unencrypted.</p>
+<form id="change"><label>New password<input autocomplete="new-password" id="newpw" type="password" minlength="8" maxlength="63" required></label>
+<label>Confirm password<input autocomplete="new-password" id="again" type="password" required></label>
+<button class="primary">Change password</button></form><p id="passmsg" role="status"></p></details></section>
+<section><div class="flex"><h2>Saved networks</h2><small id="ip"></small></div><p id="network"></p><div id="list"></div></section>
+<section><div class="flex"><h2>Add a network</h2><button id="scan">Scan networks</button></div><p>2.4 GHz · WPA2 or WPA3 · Up to 5 networks</p>
+<p id="scaninfo" role="status">Scan nearby networks or enter a name below.</p><div id="near"></div><form id="form"><label>Network name (SSID)<input id="ssid" autocomplete="off" required maxlength="32" autocapitalize="off" spellcheck="false"></label>
+<label>Wi-Fi password<input id="pw" type="password" autocomplete="new-password" minlength="8" maxlength="63" required></label>
+<div class="flex"><button type="submit" class="primary" value="=">Save and connect</button><button type="submit" value="+">Save only</button></div>
+<p id="msg" role="status"></p><p>Saving an existing name updates its password. When offline, the server tries the new network immediately.</p></form></section>
+<section><details><summary>Moving to another network?</summary><p>If the server cannot connect within 22 seconds, join HP1020-Setup using your setup Wi-Fi password. Open http://192.168.4.1 and sign in. After adding a network, join it and open http://hp1020.local.</p></details></section>
+<footer>ESP32-S3 · hp1020.local · Use a trusted network only</footer></main>
+<script>
+const $=id=>document.getElementById(id);
+const states=['Printer disconnected','Checking printer','Loading HP firmware','Ready to print','Sending print job','Startup failed','Waiting for USB'];
+let last='',busy=false,initial=true,changed=false;
+function note(t,e=false){$('msg').textContent=t;$('msg').className=e?'error':''}
+async function refresh(){
+ try{
+  const r=await fetch('/status',{cache:'no-store',signal:AbortSignal.timeout(6000)});
+  if(!r.ok)throw Error();
+  if(initial){
+   initial=false;
+   const first=r.headers.get('X-Default-Password')==='1';
+   $('security').open=first;
+   $('notice').hidden=!first;
+  }
+  const [s,ip,db,ap,name,...all]=(await r.text()).split('\n');
+  $('live').textContent='● Server online';
+  $('state').textContent=states[s];$('state').className=s==='3'?'ok':'';
+  $('detail').textContent=['Turn on the printer and connect it to the USB port.','Reading firmware version…','Startup takes about 35 seconds.','IPP 631 · RAW 9100','Transferring data over USB.','Reconnect the printer.','Check printer power and the USB cable.'][s];
+  $('ip').textContent=ip==='0.0.0.0'?'Looking for a network':ip+' · '+db+' dBm';
+  $('network').textContent=ap==='1'?'Setup mode · HP1020-Setup':'';
+  const sig=JSON.stringify([name,all]);
+  if(sig!==last){
+   last=sig;$('list').replaceChildren();
+   all.slice(0,5).forEach((v,i)=>{
+    if(!v)return;
+    const row=document.createElement('div'),b=document.createElement('b'),actions=document.createElement('span');
+    row.className='row';b.textContent=v;
+    if(v===name)actions.textContent='Connected';
+    else for(const [label,cmd] of [['Connect','>'],['Forget','-']]){
+     const btn=document.createElement('button');btn.textContent=label;
+     btn.onclick=()=>{if(confirm(label+' «'+v+'»?'))send(cmd+i)};actions.append(btn)
+    }
+    row.append(b,actions);$('list').append(row)
+   })
+  }
+ }catch{$('live').textContent='Server offline';$('state').textContent='Status unavailable';$('state').className='';$('detail').textContent='Check Wi-Fi and open hp1020.local.'}
+}
+async function send(body){
+ if(busy)return;busy=true;
+ try{
+  const r=await fetch('/wifi',{method:'POST',headers:{'X-HP1020':'1'},body,signal:AbortSignal.timeout(8000)});
+  const text=await r.text();
+  if(!r.ok)return note(({Full:'Five networks saved. Forget one to add another.',Busy:'Wait until printing finishes.',Active:'Connect to another network first.'})[text]||'Could not save. Check the network details.',true);
+  if('=+'.includes(body[0]))$('form').reset();
+  note(text==='switch'?'Connecting. Open hp1020.local on the selected network.':'Changes saved.');
+  await refresh();
+ }catch{note('Connection lost. Check saved networks after reconnecting.',true)}finally{busy=false}
+}
+$('form').onsubmit=e=>{
+ e.preventDefault();const n=$('ssid').value,p=$('pw').value,bytes=t=>new TextEncoder().encode(t).length;
+ if(bytes(n)>32||bytes(p)>63)return note('Use up to 32 bytes for the network name and 63 for the password.',true);
+ send((e.submitter?.value||'=')+n+'\n'+p)
+};
+
+$('scan').onclick=async()=>{
+ const btn=$('scan'),info=$('scaninfo'),list=$('near');
+ btn.disabled=true;list.replaceChildren();info.textContent='Scanning from the print server…';
+ try{
+  const r=await fetch('/scan',{method:'POST',headers:{'X-HP1020':'1'},signal:AbortSignal.timeout(12000)});
+  if(r.status===409){info.textContent='Wait until printing finishes.';return}
+  if(!r.ok)throw Error();
+  const seen=new Set();
+  for(const line of (await r.text()).split('\n')){
+   const match=line.match(/^(-?\d+) (\S+) (.+)$/);
+   if(!match)continue;
+   const [,db,type,name]=match;
+   if(seen.has(name))continue;
+   seen.add(name);
+   const item=document.createElement('button'),label=document.createElement('span'),meta=document.createElement('small');
+   label.textContent=name;meta.textContent=type+' · '+db+' dBm';
+   item.disabled=!type.startsWith('WPA');
+   item.onclick=()=>{$('ssid').value=name;$('pw').value='';$('pw').focus()};
+   item.append(label,meta);list.append(item)
+  }
+  info.textContent=seen.size?'Select a network. Unavailable security types are disabled.':'No networks found. Try again or enter a name below.';
+ }catch{info.textContent='Scan unavailable. Wait a few seconds and try again.'}
+ finally{btn.disabled=false}
+};
+$('change').onsubmit=async e=>{
+ e.preventDefault();
+ const a=$('newpw').value,msg=$('passmsg');
+ if(a!==$('again').value){msg.textContent='Passwords do not match.';return}
+ if(new TextEncoder().encode(a).length>63){msg.textContent='Use at most 63 bytes.';return}
+ try{
+  const r=await fetch('/password',{method:'POST',headers:{'X-HP1020':'1'},body:a});
+  if(!r.ok)throw Error();
+  changed=true;$('change').reset();$('notice').hidden=true;
+  msg.textContent='Password saved. Sign in again as admin with your new password.';
+  const link=document.createElement('a');link.href='/';link.textContent=' Sign in again';msg.append(link)
+ }catch{msg.textContent='Could not confirm the change. Reload and check your login.'}
+};
+async function poll(){if(!changed){await refresh();setTimeout(poll,4000)}}poll();
+</script></html>
