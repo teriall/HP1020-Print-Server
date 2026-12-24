@@ -1,0 +1,4 @@
+#!/bin/bash
+set -eo pipefail
+dir="$(dirname "$0")"
+"$dir/raster" "$@" | "$dir/foo2zjs" -z1 -P -L0 -s7 -p9 -r600x600 -g4958x7017 -n1
