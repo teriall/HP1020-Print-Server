@@ -1,3 +1,4 @@
+#include "esp_ota_ops.h"
 #include "soc/soc.h"
 #include "soc/usb_struct.h"
 #include "portal.h"
@@ -90,6 +91,7 @@ static esp_err_t run_transfer(usb_host_client_handle_t client, usb_transfer_t *t
     return ESP_OK;
 }
 
+
 static esp_err_t read_firmware_version(usb_host_client_handle_t client, usb_transfer_t *transfer,
                                       bool *has_version)
 {
@@ -121,6 +123,7 @@ static esp_err_t read_firmware_version(usb_host_client_handle_t client, usb_tran
     }
     int length = declared < received ? declared : received;
     ESP_LOGI(TAG, "IEEE 1284 Device ID: %.*s", length - 2, (const char *)id + 2);
+
     *has_version = false;
     for (int i = 2; i + 6 < length; ++i) {
         if ((i == 2 || id[i - 1] == ';') && memcmp(id + i, "FWVER:", 6) == 0 &&
@@ -154,6 +157,7 @@ static esp_err_t send_bulk(usb_host_client_handle_t client, usb_transfer_t *tran
     return ESP_OK;
 }
 
+#include "monitor.inc"
 static void receive_job(int socket_fd, usb_host_client_handle_t client, usb_transfer_t *transfer,
                         const printer_connection_t *connection)
 {
@@ -266,6 +270,8 @@ static void serve_printer(usb_host_client_handle_t client, usb_transfer_t *trans
             }
             continue;
         }
+        monitor_step(client,transfer,connection);
+        if(connection->disconnected){xSemaphoreGive(gate);break;}
         int socket_fd = accept(listener, NULL, NULL);
         if (socket_fd >= 0) {
             printer = BUSY;
@@ -366,7 +372,9 @@ static void handle_device(usb_host_client_handle_t client, printer_connection_t 
         ESP_LOGI(TAG, "HP LaserJet 1020 attached");
         result = usb_host_interface_claim(client, device, PRINTER_INTERFACE, 0);
         if (result == ESP_OK) {
+            monitor_attach(device);
             result = test_printer(client, connection);
+            monitor_detach(client,connection);
             esp_err_t release = usb_host_interface_release(client, device, PRINTER_INTERFACE);
             if (release != ESP_OK) {
                 ESP_LOGW(TAG, "Cannot release printer interface: %s", esp_err_to_name(release));
@@ -399,6 +407,7 @@ void app_main(void)
     blocks=xQueueCreate(1,sizeof(usb_block_t));
     replies=xQueueCreate(1,sizeof(bool));
     if(!gate || !blocks || !replies) abort();
+
     start_wifi();
     ipp_start();
 
@@ -420,6 +429,10 @@ void app_main(void)
     };
     usb_host_client_handle_t client;
     ESP_ERROR_CHECK(usb_host_client_register(&client_config, &client));
+    esp_ota_img_states_t state;
+    if(esp_ota_get_state_partition(esp_ota_get_running_partition(),&state)==ESP_OK &&
+       state==ESP_OTA_IMG_PENDING_VERIFY)
+        ESP_ERROR_CHECK(esp_ota_mark_app_valid_cancel_rollback());
     ESP_LOGI(TAG, "USB Host ready. Connect HP LaserJet 1020.");
     uint32_t previous_port = UINT32_MAX;
     unsigned samples = 0;

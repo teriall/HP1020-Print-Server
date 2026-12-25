@@ -3,7 +3,6 @@ managed_components/
 sdkconfig
 sdkconfig.old
 *.bin
-!firmware/HP1020-Print-Server.bin
 *.dl
 *.plugin
 *.csv.tmp
@@ -17,3 +16,5 @@ macos/foo2zjs-src/
 macos/raster
 .DS_Store
 __pycache__/
+*.pem
+build-*/

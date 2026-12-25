@@ -1,4 +1,5 @@
 #include "portal.h"
+#include "monitor.h"
 #include "mbedtls/base64.h"
 #include "lwip/sockets.h"
 
@@ -179,6 +180,7 @@ static void setup_dns(void *arg){
     }
 }
 
+#include "update.inc"
 static esp_err_t handler(httpd_req_t *r){
     char input[128]={0};
     httpd_resp_set_hdr(r,"Cache-Control","no-store");
@@ -199,6 +201,8 @@ static esp_err_t handler(httpd_req_t *r){
         return fail(r,"401 Unauthorized","Sign in");
     }
     httpd_resp_set_type(r,"text/plain; charset=utf-8");
+    if(r->method==HTTP_GET && !strcmp(r->uri,"/server")) return server_info(r);
+    if(r->method==HTTP_GET && !strcmp(r->uri,"/metrics")) return monitor_http(r);
     if(r->method==HTTP_GET){
         esp_netif_ip_info_t ip={0};
         wifi_ap_record_t info={0};
@@ -215,6 +219,8 @@ static esp_err_t handler(httpd_req_t *r){
     }
     if(httpd_req_get_hdr_value_str(r,"X-HP1020",input,sizeof input)!=ESP_OK || strcmp(input,"1"))
         return fail(r,"403 Forbidden","Forbidden");
+    if(!strcmp(r->uri,"/update")) return update_server(r);
+    if(!strcmp(r->uri,"/metrics")) return monitor_http(r);
     if(!strcmp(r->uri,"/scan")) return scan_networks(r);
     if(!r->content_len || r->content_len>=sizeof input)
         return fail(r,"400 Bad Request","Invalid length");
@@ -347,17 +353,23 @@ void start_wifi(void){
     ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_AP,&cfg));
     ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
     ESP_ERROR_CHECK(esp_wifi_start());
+    monitor_init();
     ESP_ERROR_CHECK(mdns_init());
     ESP_ERROR_CHECK(mdns_hostname_set("hp1020"));
     ESP_ERROR_CHECK(mdns_service_add("HP LaserJet 1020","_http","_tcp",80,NULL,0));
     httpd_config_t config=HTTPD_DEFAULT_CONFIG();
     config.uri_match_fn=httpd_uri_match_wildcard;
-    config.stack_size=8192;
+    config.max_uri_handlers=12;
+    config.stack_size=16384;
     config.lru_purge_enable=true;
     config.max_open_sockets=5;
     httpd_handle_t http;
     ESP_ERROR_CHECK(httpd_start(&http,&config));
     httpd_uri_t routes[]={{.uri="/",.method=HTTP_GET,.handler=handler},
+                          {.uri="/metrics",.method=HTTP_GET,.handler=handler},
+                          {.uri="/metrics",.method=HTTP_POST,.handler=handler},
+                          {.uri="/server",.method=HTTP_GET,.handler=handler},
+                          {.uri="/update",.method=HTTP_POST,.handler=handler},
                           {.uri="/status",.method=HTTP_GET,.handler=handler},
                           {.uri="/scan",.method=HTTP_POST,.handler=handler},
                           {.uri="/password",.method=HTTP_POST,.handler=handler},

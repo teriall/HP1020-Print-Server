@@ -3,7 +3,17 @@
 <style>
 *{box-sizing:border-box}body{background:#f1f5f6;color:#172e3b;font:16px/1.5 system-ui;margin:0}main{max-width:780px;padding:24px 16px;margin:auto}header,.row,.flex{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{font-weight:650;font-size:14px;color:#49606d;margin-bottom:24px}section{border-radius:20px;background:white;padding:clamp(18px,4vw,32px);margin-bottom:16px;border:1px solid #e1e9ec}h1,h2,p{margin:0}h1{font-size:clamp(23px,5vw,33px);letter-spacing:-.04em}h2{font-size:20px}p,small,label{color:#516874;font-size:14px}.hero{background:#123548;color:white;border:0}.hero p{color:#c3dbe5}.hero strong{display:inline-block;background:#274f60;padding:5px 12px;border-radius:20px;font-size:14px;margin:12px 0}.hero strong.ok{background:#a6f3cd;color:#104338}svg{width:105px}button,input{font:inherit;border:1px solid #c9d6dc;background:white;color:#17485c;border-radius:10px;padding:10px 14px;max-width:100%}input{display:block;width:100%;margin:6px 0 14px}button{cursor:pointer;font-size:14px;font-weight:600}button:hover{background:#edf5f5}button.primary{background:#076c68;color:white;border-color:#076c68}button:disabled{opacity:.5}.row{border-top:1px solid #e1e9ec;margin-top:16px;padding-top:16px}.row b,#network{overflow-wrap:anywhere;white-space:pre-wrap}.row span{color:#076c68;font-size:14px}.row button+button{margin-left:6px}#msg{color:#096863;font-weight:600;margin:12px 0}#msg.error{color:#b34326}summary{cursor:pointer;font-weight:600}form{margin-top:16px}footer{font-size:13px;color:#516874;text-align:center} @media(max-width:550px){svg{display:none}.flex{gap:7px}.row{align-items:flex-start}}
 #near button{display:flex;width:100%;justify-content:space-between;align-items:center;margin:6px 0;gap:12px;text-align:left;overflow-wrap:anywhere}#near small{white-space:nowrap}#scaninfo,#passmsg{margin:10px 0}#security[open] summary{margin-bottom:12px}#notice{color:#925016}#scan{color:#076c68}#near{max-height:270px;overflow:auto}#form{margin-top:20px}
+#state:before{content:"";display:inline-block;width:9px;height:9px;background:currentColor;border-radius:50%;margin-right:8px}
+#state.ready{background:#c9f8df;color:#07563e}#state.print{background:#cce6ff;color:#1153a0}#state.error{background:#ffe0e4;color:#a21c30}#state.cover{background:#ffdfbd;color:#973b00}#state.warm{background:#ffefab;color:#795800}
+.hero>div{flex:1;min-width:190px}.hero p{max-width:48ch}.meters{display:grid;grid-template-columns:repeat(4,1fr);margin:18px 0;gap:8px}
+.meters div{background:#f1f6f7;border-radius:12px;padding:12px}.meters b{display:block;font-size:clamp(20px,3vw,26px);font-variant-numeric:tabular-nums;letter-spacing:-.03em}.meters div:first-child{background:#d9f3eb;color:#07594d}
+#period{font-size:12px}#job{font-weight:650}#job.confirmed{color:#08705b}#job.problem{color:#ac303a}#jobnote{margin-top:4px}#summary{border-top:1px solid #e1e9ec;padding-top:16px;margin-top:16px}
+@media(max-width:600px){.meters{grid-template-columns:repeat(2,1fr)}.meters b{font-size:24px}header{margin-bottom:14px}}
+.language{max-width:780px;padding:14px 16px 0;margin:auto;display:flex;justify-content:flex-end}
+.language select{font:600 14px system-ui;color:#076c68;background:white;padding:8px 12px;border:1px solid #cadcde;border-radius:10px}
+#server p{margin:12px 0}#firmware{max-width:100%}#server summary{cursor:pointer;font-weight:650}
 </style>
+<nav class="language"><select id="language" aria-label="Language / Язык"><option value="en">English</option><option value="ru">Русский</option></select></nav>
 <main id="gate" style="max-width:480px"><header>HP1020 Print Server</header>
 <section><h1 id="heading">Printer settings</h1>
 <p style="margin-top:10px">Use the administrator password for this page. You will enter your home Wi-Fi password separately.</p>
@@ -15,6 +25,17 @@
 <main id="panel" hidden><header><span>HP1020 Print Server</span><span id="live">Connecting…</span><button id="logout" hidden onclick="location.reload()">Sign out</button></header>
 <section class="hero flex"><div><h1>HP LaserJet 1020</h1><strong id="state">Checking USB…</strong><p id="detail"></p></div>
 <svg viewBox="0 0 110 110" fill="none" stroke="#adf0db" stroke-width="3" stroke-linejoin="round"><path d="M25 35V9h60v26M25 79H8V42q0-7 7-7h80q7 0 7 7v37H85"/><path d="M23 63h64M28 64v35h54V64M39 76h32m-32 10h22"/><circle cx="87" cy="49" r="2"/></svg></section>
+<section><div class="flex"><h2>Pages printed</h2><small id="meterdate"></small></div>
+<div class="meters"><div><small>Printer total</small><b id="total">—</b></div><div><small>Today</small><b id="today">—</b></div><div><small>This month</small><b id="month">—</b></div><div><small>This year</small><b id="year">—</b></div></div>
+<p id="period">Waiting for the hardware counter…</p>
+<div id="summary" role="status"><div id="job">Waiting for printer data</div><p id="jobnote"></p></div></section>
+<section><details id="server"><summary>Server settings</summary>
+<p><span>Firmware version</span> <b id="version">…</b></p>
+<h2>Update over Wi-Fi</h2>
+<p>Keep the ESP32 powered. Restarting interrupts printing. Use a signed HP1020 application file (.bin).</p>
+<p id="why"></p><form id="ota"><input type="file" id="firmware" accept=".bin" required disabled>
+<button class="primary" id="install" disabled>Install and restart</button></form>
+<p id="result" role="status"></p></details></section>
 <section><div class="flex"><h2>Saved networks</h2><small id="ip"></small></div><p id="network"></p><div id="list"></div></section>
 <section><div class="flex"><h2>Connect to home Wi-Fi</h2><button id="scan">Scan networks</button></div><p>2.4 GHz · WPA2 or WPA3 · Up to 5 networks</p>
 <p id="scaninfo" role="status">Scan nearby networks or enter a name below.</p><div id="near"></div><form id="form"><label>Network name (SSID)<input id="ssid" autocomplete="off" required maxlength="32" autocapitalize="off" spellcheck="false"></label>
@@ -38,21 +59,209 @@
 <footer>ESP32-S3 · hp1020.local · Use a trusted network only</footer></main>
 <script>
 const $=id=>document.getElementById(id);
-const states=['Printer disconnected','Checking printer','Loading HP firmware','Ready to print','Sending print job','Startup failed','Waiting for USB'];
+const ruTexts={
+ "Server settings":"Настройки сервера",
+ "Firmware version":"Версия прошивки",
+ "Update over Wi-Fi":"Обновление по Wi-Fi",
+ "Keep the ESP32 powered. Restarting interrupts printing. Use a signed HP1020 application file (.bin).":"Оставьте ESP32 под питанием. Перезапуск прервёт печать. Выберите подписанный файл приложения HP1020 (.bin).",
+ "Install and restart":"Установить и перезапустить",
+ "Connect through your home Wi-Fi.":"Подключитесь через домашнюю сеть Wi-Fi.",
+ "Install this file and restart the server? Active print jobs will be interrupted.":"Установить этот файл и перезапустить сервер? Текущая печать прервётся.",
+ "Uploading and verifying…":"Загрузка и проверка…",
+ "Restarting. Sign in again after restart.":"Перезапуск. После него войдите снова.",
+ "Invalid firmware or signature.":"Ошибка файла или подписи прошивки.",
+ "Update interrupted. Check the version before retrying.":"Обновление прервано. Проверьте версию перед повтором.",
+ "Printer settings": "Настройки принтера",
+ "Use the administrator password for this page. You will enter your home Wi-Fi password separately.": "Введи пароль администратора. Пароль домашней сети понадобится при настройке Wi-Fi.",
+ "Username": "Логин",
+ "Administrator password": "Пароль администратора",
+ "Sign in": "Войти",
+ "Connecting…": "Подключение…",
+ "Retry": "Повторить",
+ "Sign out": "Выйти",
+ "Checking USB…": "Проверка USB…",
+ "Pages printed": "Напечатано страниц",
+ "Printer total": "Всего на принтере",
+ "Today": "Сегодня",
+ "This month": "За месяц",
+ "This year": "За год",
+ "Waiting for the hardware counter…": "Ждём показания счётчика принтера…",
+ "Waiting for printer data": "Ждём данные принтера",
+ "Saved networks": "Сохранённые сети",
+ "Connect to home Wi-Fi": "Подключение к домашней сети",
+ "Scan networks": "Найти сети",
+ "2.4 GHz · WPA2 or WPA3 · Up to 5 networks": "2,4 ГГц · WPA2 или WPA3 · До 5 сетей",
+ "Scan nearby networks or enter a name below.": "Найди доступные сети или введи название вручную.",
+ "Network name (SSID)": "Название сети (SSID)",
+ "Home Wi-Fi password": "Пароль домашней сети Wi-Fi",
+ "Save and connect": "Сохранить и подключиться",
+ "Save only": "Только сохранить",
+ "Saving an existing name updates its password. When offline, the server tries the new network immediately.": "Если сеть уже сохранена, её пароль обновится. Если связи нет, плата сразу попробует подключиться к новой сети.",
+ "Optional security": "Защита паролем",
+ "Protect setup Wi-Fi · HP1020-Setup": "Защитить точку доступа HP1020-Setup",
+ "Checking security…": "Проверка защиты…",
+ "This network appears when the printer cannot join Wi-Fi. An open network lets anyone nearby connect. HTTP is unencrypted.": "Эта сеть появляется, если плата не может подключиться к Wi-Fi. К открытой сети может подключиться любой поблизости. HTTP не шифруется.",
+ "Setup Wi-Fi password": "Пароль точки доступа",
+ "8–63 printable ASCII characters": "От 8 до 63 печатных символов ASCII",
+ "Confirm password": "Повтори пароль",
+ "Save password": "Сохранить пароль",
+ "Remove password": "Снять пароль",
+ "Changes apply after restarting the board. Your admin password stays the same.": "Изменения вступят в силу после перезапуска платы. Пароль администратора останется прежним.",
+ "Protect printer settings · admin": "Защитить настройки принтера · admin",
+ "Sign in as admin. This changes the web login only. HTTP is unencrypted.": "Логин для входа — admin. Пароль действует только для веб-панели. HTTP не шифруется.",
+ "New password": "Новый пароль",
+ "Save admin password": "Сохранить пароль администратора",
+ "Remove admin password": "Снять пароль администратора",
+ "Moving to another network?": "Как подключиться к другой сети?",
+ "If the server cannot connect within 22 seconds, join HP1020-Setup (open unless you set a password). Open http://192.168.4.1 and sign in if prompted. After adding a network, join it and open http://hp1020.local.": "Если плата не подключится за 22 секунды, выбери сеть HP1020-Setup. По умолчанию она открыта. Перейди на http://192.168.4.1 и при необходимости войди. Добавь новую сеть, подключись к ней и открой http://hp1020.local.",
+ "ESP32-S3 · hp1020.local · Use a trusted network only": "ESP32-S3 · hp1020.local · Используй только доверенную сеть",
+ "Printer disconnected": "Принтер не подключён",
+ "Checking printer": "Проверка принтера",
+ "Loading HP firmware": "Загрузка прошивки HP",
+ "Ready to print": "Готов к печати",
+ "Sending print job": "Передача задания",
+ "Startup failed": "Ошибка запуска",
+ "Waiting for USB": "Ожидание USB",
+ "Settings require the admin password.": "Настройки защищены паролем администратора.",
+ "Anyone on the same network can change settings. Add an admin password to limit access.": "Сейчас любой в этой сети может изменить настройки. Задай пароль администратора, чтобы ограничить доступ.",
+ "Allow anyone on the network to change settings without signing in?": "Разрешить всем в сети изменять настройки без пароля?",
+ "Settings are open. Wi-Fi passwords are unchanged.": "Настройки доступны без пароля. Пароли Wi-Fi не изменились.",
+ "Could not remove password.": "Не удалось снять пароль.",
+ "Sign in to printer settings": "Вход в настройки принтера",
+ "Check your Wi-Fi connection and try again.": "Проверь подключение к Wi-Fi и попробуй снова.",
+ "Use 8 to 63 bytes.": "Пароль должен занимать от 8 до 63 байт.",
+ "Incorrect administrator password. Try again.": "Неверный пароль администратора. Попробуй снова.",
+ "Connection interrupted. Reload to check your sign-in.": "Связь прервалась. Обнови страницу и попробуй войти снова.",
+ "Open": "Без пароля",
+ "Current setting · ": "Сейчас · ",
+ " · After restart · ": " · После перезапуска · ",
+ "Looking for a network": "Поиск сети",
+ "Setup mode · HP1020-Setup": "Режим настройки · HP1020-Setup",
+ "Connected": "Подключено",
+ "Connect": "Подключиться",
+ "Forget": "Забыть",
+ "Wi-Fi details unavailable": "Нет данных о Wi-Fi",
+ "Five networks saved. Forget one to add another.": "Уже сохранено пять сетей. Удали одну, чтобы добавить новую.",
+ "Wait until printing finishes.": "Дождись окончания печати.",
+ "Connect to another network first.": "Сначала подключись к другой сети.",
+ "Could not save. Check the network details.": "Не удалось сохранить. Проверь данные сети.",
+ "Connecting. Open hp1020.local on the selected network.": "Подключаемся. Перейди в выбранную сеть и открой hp1020.local.",
+ "Changes saved.": "Изменения сохранены.",
+ "Connection lost. Check saved networks after reconnecting.": "Связь прервалась. После подключения проверь сохранённые сети.",
+ "Use up to 32 bytes for the network name and 63 for the password.": "Название сети — до 32 байт, пароль — до 63 байт.",
+ "Scanning from the print server…": "Плата ищет доступные сети…",
+ "Select a network. Unavailable security types are disabled.": "Выбери сеть. Сети с неподдерживаемой защитой недоступны.",
+ "No networks found. Try again or enter a name below.": "Сети не найдены. Повтори поиск или введи название вручную.",
+ "Scan unavailable. Wait a few seconds and try again.": "Поиск недоступен. Попробуй ещё раз через несколько секунд.",
+ "Saved. Restart the board after printing to apply the change.": "Сохранено. После печати перезапусти плату, чтобы применить изменения.",
+ "Could not save the setup Wi-Fi setting.": "Не удалось сохранить настройки точки доступа.",
+ "Passwords do not match.": "Пароли не совпадают.",
+ "Allow anyone nearby to join HP1020-Setup after restart?": "После перезапуска разрешить всем поблизости подключаться к HP1020-Setup?",
+ "Use at most 63 bytes.": "Пароль должен занимать не больше 63 байт.",
+ "Administrator password saved. You are still signed in. Wi-Fi settings are unchanged.": "Пароль администратора сохранён. Ты остаёшься в системе. Настройки Wi-Fi не изменились.",
+ "Could not confirm the change. Reload and check your login.": "Не удалось подтвердить изменение. Обнови страницу и проверь вход.",
+ "The printer is online.": "Принтер на связи.",
+ "Printing": "Идёт печать",
+ "The printer is processing a job.": "Принтер обрабатывает задание.",
+ "Warming up": "Прогрев",
+ "Waiting for the printer to finish warming up.": "Дождись окончания прогрева.",
+ "Cover open": "Крышка открыта",
+ "Close the cartridge cover.": "Закрой крышку картриджа.",
+ "Cartridge missing": "Нет картриджа",
+ "Insert the cartridge and close the cover.": "Вставь картридж и закрой крышку.",
+ "Out of paper": "Нет бумаги",
+ "Check the A4 paper feed. Load paper, then open and close the cover.": "Проверь подачу бумаги A4. Положи бумагу, затем открой и закрой крышку.",
+ "Unknown page count": "Количество страниц неизвестно",
+ "Check printer": "Проверь принтер",
+ "Unknown printer status.": "Неизвестное состояние принтера.",
+ "Not ready": "Принтер не готов",
+ "Waiting for an online response.": "Ожидание готовности принтера.",
+ "Waiting for status": "Ожидание статуса",
+ "No recent PJL response.": "Нет свежих данных PJL.",
+ "Status unavailable": "Статус недоступен",
+ "Check power and USB.": "Проверь питание и подключение USB.",
+ "Checking the printer firmware.": "Проверка прошивки принтера.",
+ "Allow up to 35 seconds for startup.": "Запуск может занять до 35 секунд.",
+ "Reconnect the printer.": "Подключи принтер заново.",
+ "Check USB and printer power.": "Проверь USB и питание принтера.",
+ "Waiting for completion": "Ожидание завершения",
+ "Waiting for the job result.": "Ждём результат печати.",
+ "Transferring data over USB.": "Передача данных по USB.",
+ "● Server online": "● Сервер на связи",
+ " · Warsaw": " · Варшава",
+ "Syncing clock…": "Синхронизация времени…",
+ "Statistics could not be saved.": "Не удалось сохранить статистику.",
+ "Waiting for the printer counter.": "Ждём показания счётчика принтера.",
+ "Last recorded total.": "Последнее показание счётчика.",
+ "Tracking since ": "Статистика с ",
+ " without a date.": " без даты.",
+ "just now": "только что",
+ " min ago": " мин назад",
+ " h ago": " ч назад",
+ "No jobs since startup": "После запуска заданий не было",
+ "Job in progress": "Задание выполняется",
+ "Last job confirmed · ": "Печать подтверждена · ",
+ "Last job unsuccessful": "Ошибка последнего задания",
+ "Job completion unconfirmed": "Завершение печати не подтверждено",
+ "A job is confirmed only when the printer reports success.": "Подтверждение появится после успешного ответа принтера.",
+ " reported. ": " по данным принтера. ",
+ "Waiting for the printer to confirm completion.": "Ждём подтверждение от принтера.",
+ "Printer reported success · ": "Принтер подтвердил печать · ",
+ "The printer did not report success.": "Принтер сообщил об ошибке задания.",
+ "Check the printed output.": "Проверь результат печати.",
+ "Server offline": "Сервер недоступен",
+ "Check Wi-Fi and open hp1020.local.": "Проверь Wi-Fi и открой hp1020.local.",
+ "Last known data. Reconnecting…": "Последние известные данные. Восстанавливаем связь…",
+ "Unsupported": "Не поддерживается",
+ "Status preview": "Демонстрация статусов",
+ "Sample data only. This page sends nothing to the printer.": "Здесь показаны примеры данных. Страница ничего не отправляет на принтер.",
+ "Demo · Sample data": "Демо · Примеры данных",
+ "Job confirmed": "Печать подтверждена",
+ "HP1020 Print Server · Preview": "HP1020 Print Server · Демо"
+};
+let lang='en',latest=null;
+const L=s=>lang==='ru'&&Object.hasOwn(ruTexts,s)?ruTexts[s]:s;
+function language(value,save=false){
+ lang=value==='ru'?'ru':'en';
+ document.documentElement.lang=lang;
+ $('language').value=lang;
+ if(save)try{localStorage.setItem('hp1020.language',lang)}catch{}
+ const reverse=new Map(Object.entries(ruTexts).map(([en,ru])=>[ru,en]));
+ const it=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+ while(it.nextNode()){
+  const node=it.currentNode;
+  if(node.parentElement.closest('script,style,nav,#list b,#near span'))continue;
+  const key=reverse.get(node.data)||node.data;
+  if(Object.hasOwn(ruTexts,key))node.data=L(key);
+ }
+ if($('apkey'))$('apkey').title=L('8–63 printable ASCII characters');
+ const ap=$('apstate'),flags=ap?.dataset.flags;
+ if(flags){
+  const mode=x=>x==='1'?'WPA2':L('Open');
+  ap.textContent=L('Current setting · ')+mode(flags[0])+(flags[2]==='1'?L(' · After restart · ')+mode(flags[1]):'');
+ }
+ for(const meta of document.querySelectorAll('#near small[data-kind]'))meta.textContent=L(meta.dataset.kind)+' · '+meta.dataset.db+' dBm';
+ document.dispatchEvent(new Event('hp-language'));
+}
+$('language').onchange=e=>language(e.target.value,true);
+let initial='en';
+try{initial=localStorage.getItem('hp1020.language')||'en'}catch{}
+language(initial);
+const states=()=>[L('Printer disconnected'),L('Checking printer'),L('Loading HP firmware'),L('Ready to print'),L('Sending print job'),L('Startup failed'),L('Waiting for USB')];
 (()=>{
 let last='',busy=false,auth='';
 const basic=p=>'Basic '+btoa(String.fromCharCode(...new TextEncoder().encode('admin:'+p)));
 function security(){
  $('logout').hidden=$('removeadmin').hidden=!auth;
- $('protection').textContent=auth?'Settings require the admin password.':'Anyone on the same network can change settings. Add an admin password to limit access.';
+ $('protection').textContent=auth?L('Settings require the admin password.'):L('Anyone on the same network can change settings. Add an admin password to limit access.');
 }
 $('removeadmin').onclick=async()=>{
- if(!auth || !confirm('Allow anyone on the network to change settings without signing in?'))return;
+ if(!auth || !confirm(L('Allow anyone on the network to change settings without signing in?')))return;
  try{
   const r=await api('/password',{method:'POST',headers:{'X-HP1020':'1'},body:'-'});
   if(!r.ok)throw Error();
-  auth='';security();$('change').reset();$('passmsg').textContent='Settings are open. Wi-Fi passwords are unchanged.';
- }catch{$('passmsg').textContent='Could not remove password.'}
+  auth='';security();$('change').reset();$('passmsg').textContent=L('Settings are open. Wi-Fi passwords are unchanged.');
+ }catch{$('passmsg').textContent=L('Could not remove password.')}
 };
 async function api(url,opts={}){
  const r=await fetch(url,{...opts,headers:{...opts.headers,...(auth?{Authorization:auth}:{})}});
@@ -62,25 +271,25 @@ async function api(url,opts={}){
 async function init(){
  try{
   const r=await fetch('/status',{cache:'no-store',credentials:'omit'});
-  if(r.ok){await r.text();$('gate').hidden=true;$('panel').hidden=false;poll();return}
+  if(r.ok){await r.text();$('gate').hidden=true;$('panel').hidden=false;watch();poll();return}
   if(r.status!==401)throw Error();
-  $('heading').textContent='Sign in to printer settings';
+  $('heading').textContent=L('Sign in to printer settings');
   $('signin').hidden=false;$('loginmsg').textContent='';
- }catch{$('loginmsg').textContent='Check your Wi-Fi connection and try again.';$('retry').hidden=false}
+ }catch{$('loginmsg').textContent=L('Check your Wi-Fi connection and try again.');$('retry').hidden=false}
 }
 $('signin').onsubmit=async e=>{
  e.preventDefault();
  const pw=$('adminpw').value,msg=$('loginmsg');
- if(new TextEncoder().encode(pw).length>63){msg.textContent='Use 8 to 63 bytes.';return}
+ if(new TextEncoder().encode(pw).length>63){msg.textContent=L('Use 8 to 63 bytes.');return}
  $('submitlogin').disabled=true;
  try{
   auth=basic(pw);
   const r=await api('/status',{cache:'no-store'});
-  if(r.status===401){auth='';msg.textContent='Incorrect administrator password. Try again.';return}
+  if(r.status===401){auth='';msg.textContent=L('Incorrect administrator password. Try again.');return}
   if(!r.ok)throw Error();
   await r.text();
-  $('signin').reset();$('gate').hidden=true;$('panel').hidden=false;poll();
- }catch{auth='';msg.textContent='Connection interrupted. Reload to check your sign-in.';$('retry').hidden=false}
+  $('signin').reset();$('gate').hidden=true;$('panel').hidden=false;watch();poll();
+ }catch{auth='';msg.textContent=L('Connection interrupted. Reload to check your sign-in.');$('retry').hidden=false}
  finally{$('submitlogin').disabled=false}
 };
 
@@ -91,14 +300,13 @@ async function refresh(){
   if(!r.ok)throw Error();
   const [s,ip,db,ap,name,...all]=(await r.text()).split('\n');
   const flags=all[5]||'';
-  const mode=x=>x==='1'?'WPA2':'Open';
-  $('apstate').textContent='Current setting · '+mode(flags[0])+(flags[2]==='1'?' · After restart · '+mode(flags[1]):'');
+  const mode=x=>x==='1'?'WPA2':L('Open');
+  $('apstate').dataset.flags=flags;
+  $('apstate').textContent=L('Current setting · ')+mode(flags[0])+(flags[2]==='1'?L(' · After restart · ')+mode(flags[1]):'');
   $('apopen').disabled=flags[1]!=='1';
-  $('live').textContent='● Server online';
-  $('state').textContent=states[s];$('state').className=s==='3'?'ok':'';
-  $('detail').textContent=['Turn on the printer and connect it to the USB port.','Reading firmware version…','Startup takes about 35 seconds.','IPP 631 · RAW 9100','Transferring data over USB.','Reconnect the printer.','Check printer power and the USB cable.'][s];
-  $('ip').textContent=ip==='0.0.0.0'?'Looking for a network':ip+' · '+db+' dBm';
-  $('network').textContent=ap==='1'?'Setup mode · HP1020-Setup':'';
+
+  $('ip').textContent=ip==='0.0.0.0'?L('Looking for a network'):ip+' · '+db+' dBm';
+  $('network').textContent=ap==='1'?L('Setup mode · HP1020-Setup'):'';
   const sig=JSON.stringify([name,all]);
   if(sig!==last){
    last=sig;$('list').replaceChildren();
@@ -106,39 +314,39 @@ async function refresh(){
     if(!v)return;
     const row=document.createElement('div'),b=document.createElement('b'),actions=document.createElement('span');
     row.className='row';b.textContent=v;
-    if(v===name)actions.textContent='Connected';
-    else for(const [label,cmd] of [['Connect','>'],['Forget','-']]){
+    if(v===name)actions.textContent=L('Connected');
+    else for(const [label,cmd] of [[L('Connect'),'>'],[L('Forget'),'-']]){
      const btn=document.createElement('button');btn.textContent=label;
-     btn.onclick=()=>{if(confirm(label+' «'+v+'»?'))send(cmd+i)};actions.append(btn)
+     btn.onclick=()=>{if(confirm(btn.textContent+' «'+v+'»?'))send(cmd+i)};actions.append(btn)
     }
     row.append(b,actions);$('list').append(row)
    })
   }
- }catch{$('live').textContent='Server offline';$('state').textContent='Status unavailable';$('state').className='';$('detail').textContent='Check Wi-Fi and open hp1020.local.'}
+ }catch{$('ip').textContent=L('Wi-Fi details unavailable')}
 }
 async function send(body){
  if(busy)return;busy=true;
  try{
   const r=await api('/wifi',{method:'POST',headers:{'X-HP1020':'1'},body,signal:AbortSignal.timeout(8000)});
   const text=await r.text();
-  if(!r.ok)return note(({Full:'Five networks saved. Forget one to add another.',Busy:'Wait until printing finishes.',Active:'Connect to another network first.'})[text]||'Could not save. Check the network details.',true);
+  if(!r.ok)return note(({Full:L('Five networks saved. Forget one to add another.'),Busy:L('Wait until printing finishes.'),Active:L('Connect to another network first.')})[text]||L('Could not save. Check the network details.'),true);
   if('=+'.includes(body[0]))$('form').reset();
-  note(text==='switch'?'Connecting. Open hp1020.local on the selected network.':'Changes saved.');
+  note(text==='switch'?L('Connecting. Open hp1020.local on the selected network.'):L('Changes saved.'));
   await refresh();
- }catch{note('Connection lost. Check saved networks after reconnecting.',true)}finally{busy=false}
+ }catch{note(L('Connection lost. Check saved networks after reconnecting.'),true)}finally{busy=false}
 }
 $('form').onsubmit=e=>{
  e.preventDefault();const n=$('ssid').value,p=$('pw').value,bytes=t=>new TextEncoder().encode(t).length;
- if(bytes(n)>32||bytes(p)>63)return note('Use up to 32 bytes for the network name and 63 for the password.',true);
+ if(bytes(n)>32||bytes(p)>63)return note(L('Use up to 32 bytes for the network name and 63 for the password.'),true);
  send((e.submitter?.value||'=')+n+'\n'+p)
 };
 
 $('scan').onclick=async()=>{
  const btn=$('scan'),info=$('scaninfo'),list=$('near');
- btn.disabled=true;list.replaceChildren();info.textContent='Scanning from the print server…';
+ btn.disabled=true;list.replaceChildren();info.textContent=L('Scanning from the print server…');
  try{
   const r=await api('/scan',{method:'POST',headers:{'X-HP1020':'1'},signal:AbortSignal.timeout(12000)});
-  if(r.status===409){info.textContent='Wait until printing finishes.';return}
+  if(r.status===409){info.textContent=L('Wait until printing finishes.');return}
   if(!r.ok)throw Error();
   const seen=new Set();
   for(const line of (await r.text()).split('\n')){
@@ -148,13 +356,13 @@ $('scan').onclick=async()=>{
    if(seen.has(name))continue;
    seen.add(name);
    const item=document.createElement('button'),label=document.createElement('span'),meta=document.createElement('small');
-   label.textContent=name;meta.textContent=type+' · '+db+' dBm';
+   label.textContent=name;meta.dataset.kind=type;meta.dataset.db=db;meta.textContent=L(type)+' · '+db+' dBm';
    item.disabled=!type.startsWith('WPA');
    item.onclick=()=>{$('ssid').value=name;$('pw').value='';$('pw').focus()};
    item.append(label,meta);list.append(item)
   }
-  info.textContent=seen.size?'Select a network. Unavailable security types are disabled.':'No networks found. Try again or enter a name below.';
- }catch{info.textContent='Scan unavailable. Wait a few seconds and try again.'}
+  info.textContent=seen.size?L('Select a network. Unavailable security types are disabled.'):L('No networks found. Try again or enter a name below.');
+ }catch{info.textContent=L('Scan unavailable. Wait a few seconds and try again.')}
  finally{btn.disabled=false}
 };
 async function saveSetup(body){
@@ -163,27 +371,119 @@ async function saveSetup(body){
   const response=await api('/setup-key',{method:'POST',headers:{'X-HP1020':'1'},body});
   if(!response.ok)throw Error();
   $('apform').reset();
-  msg.textContent='Saved. Restart the board after printing to apply the change.';
+  msg.textContent=L('Saved. Restart the board after printing to apply the change.');
   await refresh();
- }catch{msg.textContent='Could not save the setup Wi-Fi setting.'}
+ }catch{msg.textContent=L('Could not save the setup Wi-Fi setting.')}
 }
 $('apform').onsubmit=e=>{
  e.preventDefault();
- if($('apkey').value!==$('apconfirm').value){$('apmsg').textContent='Passwords do not match.';return}
+ if($('apkey').value!==$('apconfirm').value){$('apmsg').textContent=L('Passwords do not match.');return}
  saveSetup('+'+$('apkey').value)
 };
-$('apopen').onclick=()=>{if(confirm('Allow anyone nearby to join HP1020-Setup after restart?'))saveSetup('-')};
+$('apopen').onclick=()=>{if(confirm(L('Allow anyone nearby to join HP1020-Setup after restart?')))saveSetup('-')};
 $('change').onsubmit=async e=>{
  e.preventDefault();
  const a=$('newpw').value,msg=$('passmsg');
- if(a!==$('again').value){msg.textContent='Passwords do not match.';return}
- if(new TextEncoder().encode(a).length>63){msg.textContent='Use at most 63 bytes.';return}
+ if(a!==$('again').value){msg.textContent=L('Passwords do not match.');return}
+ if(new TextEncoder().encode(a).length>63){msg.textContent=L('Use at most 63 bytes.');return}
  try{
   const r=await api('/password',{method:'POST',headers:{'X-HP1020':'1'},body:a});
   if(!r.ok)throw Error();
   auth=basic(a);security();$('change').reset();
-  msg.textContent='Administrator password saved. You are still signed in. Wi-Fi settings are unchanged.';
- }catch{msg.textContent='Could not confirm the change. Reload and check your login.'}
+  msg.textContent=L('Administrator password saved. You are still signed in. Wi-Fi settings are unchanged.');
+ }catch{msg.textContent=L('Could not confirm the change. Reload and check your login.')}
 };
-async function poll(){security();await refresh();setTimeout(poll,4000)}init();})();
+const messages=()=>({
+ 10001:[L('Ready to print'),'ready',L('The printer is online.')],
+ 10023:[L('Printing'),'print',L('The printer is processing a job.')],
+ 10003:[L('Warming up'),'warm',L('Waiting for the printer to finish warming up.')],
+ 40021:[L('Cover open'),'cover',L('Close the cartridge cover.')],
+ 40600:[L('Cartridge missing'),'error',L('Insert the cartridge and close the cover.')],
+ 41004:[L('Out of paper'),'error',L('Check the A4 paper feed. Load paper, then open and close the cover.')]
+});
+const fmt=n=>n.toLocaleString(lang==='ru'?'ru-RU':'en-US');
+const dateLabel=n=>String(n).replace(/(....)(..)(..)/,lang==='ru'?'$3.$2.$1':'$1-$2-$3');
+const pageLabel=n=>n<0?L('Unknown page count'):fmt(n)+(lang==='ru'?(n%100>=11&&n%100<=14?' страниц':n%10===1?' страница':n%10>=2&&n%10<=4?' страницы':' страниц'):(n===1?' page':' pages'));
+function show(m){
+ latest=m;
+ const known=m.age>=0&&m.age<50;
+ let [title,cls,info]=messages()[m.code]||[L('Check printer'),'error',L('Unknown printer status.')];
+ if(m.code===10001 && m.online!==1)[title,cls,info]=[L('Not ready'),'warm',L('Waiting for an online response.')];
+ if(!known)[title,cls,info]=[L('Waiting for status'),'',L('No recent PJL response.')];
+ if(m.usb!==3 && m.usb!==4){
+  title=states()[m.usb]||L('Status unavailable');cls=m.usb===5?'error':'';
+  info=[L('Check power and USB.'),L('Checking the printer firmware.'),L('Allow up to 35 seconds for startup.'),'','',L('Reconnect the printer.'),L('Check USB and printer power.')][m.usb];
+ }else{
+  if(m.job===1&&known&&m.code===10001&&m.usb===3)[title,cls,info]=[L('Waiting for completion'),'print',L('Waiting for the job result.')];
+  if(m.usb===4 && (m.code===10001||!known))[title,cls,info]=[L('Sending print job'),'print',L('Transferring data over USB.')];
+  if(known)info+=' · PJL '+m.code;
+ }
+ $('state').textContent=title;$('state').className=cls;$('detail').textContent=info;
+ $('live').textContent=L('● Server online');
+ $('total').textContent=m.total<0?'—':fmt(m.total);
+ for(const id of ['today','month','year'])$(id).textContent=m.date&&m.total>=0?fmt(m[id]):'—';
+ $('meterdate').textContent=m.date?dateLabel(m.date)+L(' · Warsaw'):L('Syncing clock…');
+ $('period').textContent=[!m.storage?L('Statistics could not be saved.'):'',m.total<0?L('Waiting for the printer counter.'):!m.current?L('Last recorded total.'):'',m.since?L('Tracking since ')+dateLabel(m.since)+'.':'',m.undated?pageLabel(m.undated)+L(' without a date.'):''].filter(Boolean).join(' ');
+ const elapsed=m.jobAge<60?L('just now'):m.jobAge<3600?Math.floor(m.jobAge/60)+L(' min ago'):Math.floor(m.jobAge/3600)+L(' h ago');
+ $('job').className=m.job===2?'confirmed':m.job>=3?'problem':'';
+ $('job').textContent=[L('No jobs since startup'),L('Job in progress'),L('Last job confirmed · ')+pageLabel(m.pages),L('Last job unsuccessful'),L('Job completion unconfirmed')][m.job];
+ $('jobnote').textContent=[L('A job is confirmed only when the printer reports success.'),(m.pages>0?pageLabel(m.pages)+L(' reported. '):'')+L('Waiting for the printer to confirm completion.'),L('Printer reported success · ')+elapsed,L('The printer did not report success.'),L('Check the printed output.')][m.job];
+}
+let clockSent=false;
+let uploading=false;
+async function serverInfo(){
+ if(uploading||!$('server').open)return;
+ try{
+  const r=await api('/server',{cache:'no-store'});
+  if(!r.ok)throw Error();
+  const data=await r.json();
+  if(uploading)return;
+  $('version').textContent=data.version;
+  $('why').textContent=L(({lan:'Connect through your home Wi-Fi.',})[data.reason]||'');
+  $('firmware').disabled=!!data.reason;
+  $('install').disabled=!!data.reason||!$('firmware').files.length;
+ }catch{$('install').disabled=true;$('why').textContent=L('Check your Wi-Fi connection and try again.')}
+}
+$('server').ontoggle=serverInfo;
+$('firmware').onchange=serverInfo;
+$('ota').onsubmit=async e=>{
+ e.preventDefault();
+ const f=$('firmware').files[0];
+ if(uploading||!f||$('install').disabled)return;
+ if(f.size<8192||f.size>3145728||f.size%4096){$('result').textContent=L('Invalid firmware or signature.');return}
+ if(!confirm(L('Install this file and restart the server? Active print jobs will be interrupted.')))return;
+ uploading=true;$('install').disabled=$('firmware').disabled=true;
+ $('result').textContent=L('Uploading and verifying…');
+ try{
+  const r=await api('/update',{method:'POST',headers:{'X-HP1020':'1','Content-Type':'application/octet-stream'},body:f});
+  if(!r.ok||await r.text()!=='ok')throw Error(r.status);
+  $('result').textContent=L('Restarting. Sign in again after restart.');
+  setTimeout(()=>location.reload(),12000);
+ }catch(err){
+  $('result').textContent=L(err.message==='400'?'Invalid firmware or signature.':'Update interrupted. Check the version before retrying.');
+  uploading=false;serverInfo();
+ }
+};
+async function watch(){
+ if(uploading){setTimeout(watch,2000);return}
+ if(!document.hidden){
+  try{
+   const r=await api('/metrics',{cache:'no-store',signal:AbortSignal.timeout(5500)});
+   if(!r.ok)throw Error();
+   const m=await r.json();show(m);
+   if(!m.date&&!clockSent){
+    clockSent=true;
+    const c=await api('/metrics',{method:'POST',headers:{'X-HP1020':'1'},body:String(Math.floor(Date.now()/1000)),signal:AbortSignal.timeout(5000)});
+    clockSent=c.ok;
+   }
+  }catch{
+   latest=null;clockSent=false;$('live').textContent=L('Server offline');$('state').textContent=L('Status unavailable');$('state').className='';
+   $('detail').textContent=L('Check Wi-Fi and open hp1020.local.');$('jobnote').textContent=L('Last known data. Reconnecting…');
+  }
+ }
+ setTimeout(watch,document.hidden?4000:1500);
+}
+async function poll(){security();if(!document.hidden&&!uploading){await refresh();await serverInfo()}setTimeout(poll,12000)}
+document.addEventListener('hp-language',()=>{serverInfo();if(latest)show(latest)});
+init();})();
 </script></html>
