@@ -14,6 +14,9 @@ static bool storage_ok;
 static usb_transfer_t *rx;
 static bool pending,stopping;
 static int64_t next_rx,next_query,last_query,last_count,save_after,check_date;
+#include "esp_heap_caps.h"
+#include "esp_system.h"
+#include "history.inc"
 static uint32_t local_day(void){
     time_t now=time(NULL);
     if(now<1704067200)return 0;
@@ -32,7 +35,12 @@ void monitor_init(void){
         if(nvs_get_blob(nv,"periods",&counts,&size)!=ESP_OK || size!=sizeof counts)
             memset(&counts,0,sizeof counts);
         saved=counts;
+        size=sizeof history;
+        if(nvs_get_blob(nv,"history1",&history,&size)!=ESP_OK || size!=sizeof history)
+            memset(&history,0,sizeof history);
+        update_month();
     }
+    audit_event(5);
     esp_sntp_config_t ntp=ESP_NETIF_SNTP_DEFAULT_CONFIG("pool.ntp.org");
     ESP_ERROR_CHECK_WITHOUT_ABORT(esp_netif_sntp_init(&ntp));
 }
@@ -86,7 +94,9 @@ static void checkpoint(int64_t now){
     if(events.total>=0){
         advance(&counts,(uint32_t)events.total,day);
         last_count=events.count_at;
+        update_month();
     }
+    save_history(now);
     counters_t value=counts;
     xSemaphoreGive(metrics);
     if(nv && now>=save_after && memcmp(&value,&saved,sizeof value)){
@@ -109,7 +119,17 @@ static void rx_done(usb_transfer_t *t){
     }
     if(t->actual_num_bytes>0){
         xSemaphoreTake(metrics,portMAX_DELAY);
-        feed(&frame,&events,t->data_buffer,t->actual_num_bytes,now);
+        for(int i=0;i<t->actual_num_bytes;i++){
+            int old=events.job,code=events.code,pages=events.pages;
+            uint32_t starts=events.starts,ends=events.ends;
+            feed(&frame,&events,t->data_buffer+i,1,now);
+            if(code!=events.code && events.code)log_locked(events.code);
+            if(starts!=events.starts){
+                if(old==IN_PROGRESS)job_locked(UNCONFIRMED,pages);
+                log_locked(1);
+            }
+            if(ends!=events.ends)job_locked(events.job,events.pages);
+        }
         xSemaphoreGive(metrics);
     }
     pending=usb_host_transfer_submit(t)==ESP_OK;
@@ -171,6 +191,12 @@ static void monitor_detach(usb_host_client_handle_t client,const printer_connect
     checkpoint(esp_timer_get_time());
     xSemaphoreTake(metrics,portMAX_DELAY);
     events.code=0;events.online=-1;events.status_at=0;events.total=-1;events.count_at=0;
-    if(events.job==IN_PROGRESS)events.job=UNCONFIRMED;
+    if(events.job==IN_PROGRESS){
+        events.job=UNCONFIRMED;
+        job_locked(events.job,events.pages);
+        save_history(esp_timer_get_time());
+    }
+    fwver[0]=0;
+    log_locked(7);
     xSemaphoreGive(metrics);
 }

@@ -18,7 +18,7 @@
 #define LOG "ipp"
 #define A4 "iso_a4_210x297mm"
 #define PWG "image/pwg-raster"
-#define URI "ipp://hp1020.local:631/ipp/print"
+static char URI[72],admin_url[56];
 #define TITLE "HP LaserJet 1020"
 #define UUID "893e1ca0-b66f-427c-853a-8c459892013c"
 #define LIMIT (512U*1024*1024)
@@ -33,7 +33,7 @@ typedef struct {
     char format[80];
 } request;
 static atomic_int current_id,job_state,impressions;
-static atomic_bool cancelled;
+atomic_bool cancelled;
 static bool send_all(int fd,const void *ptr,size_t n){
     const char *p=ptr;
     while(n){
@@ -92,6 +92,7 @@ static bool headers(request *r){
 }
 static int read_byte(void *ctx){
     request *r=ctx;
+    if(r->op==2 && job_state==5 && cancelled)return -2;
     if(r->finished)return -1;
     if(!r->remain){
         if(!r->chunked)return -1;
@@ -188,7 +189,7 @@ static void attributes(request *r){
     text(r,0x41,"printer-info",TITLE " Wi-Fi");
     text(r,0x41,"printer-location","ESP32-S3");
     text(r,0x41,"printer-make-and-model",TITLE);
-    text(r,0x45,"printer-more-info","http://hp1020.local/");
+    text(r,0x45,"printer-more-info",admin_url);
     text(r,0x45,"printer-uuid","urn:uuid:" UUID);
     num(r,0x23,"printer-state",idle?3:busy?4:5);
     KEY("printer-state-reasons",idle||busy?"none":"offline-report");
@@ -230,7 +231,7 @@ static void attributes(request *r){
 }
 static void job_attrs(request *r){
     int id=current_id, state=job_state;
-    char uri[96];snprintf(uri,sizeof uri,URI "/%d",id);
+    char uri[96];snprintf(uri,sizeof uri,"%s/%d",URI,id);
     byte(r,2);INT("job-id",id);text(r,0x45,"job-uri",uri);
     text(r,0x45,"job-printer-uri",URI);num(r,0x23,"job-state",state);
     KEY("job-state-reasons",state==9?"job-completed-successfully":state==5?"job-printing":
@@ -257,7 +258,7 @@ static int service(request *r){
     if(r->copies<1 || r->copies>99)return 0x40b;
     if(r->op==4)return 0;
     if(!usb_begin())return 0x507;
-    current_id++;cancelled=false;job_state=5;impressions=0;
+    current_id++;job_state=5;impressions=0;
     int pages=0;
     bool ok=raster_print(read_byte,r,deliver,r->copies,&pages);
     impressions=pages;job_state=cancelled?7:ok?9:8;
@@ -306,6 +307,8 @@ static void worker(void *arg){
     }
 }
 void ipp_start(void){
+    snprintf(URI,sizeof URI,"ipp://%s.local:631/ipp/print",hostname);
+    snprintf(admin_url,sizeof admin_url,"http://%s.local/",hostname);
     if(!raster_init()){ESP_LOGE(LOG,"No raster PSRAM, RAW only");return;}
     listener=socket(AF_INET,SOCK_STREAM,IPPROTO_TCP);
     struct sockaddr_in addr={.sin_family=AF_INET,.sin_port=htons(631),.sin_addr.s_addr=htonl(INADDR_ANY)};
@@ -323,7 +326,7 @@ void ipp_start(void){
     if(xTaskCreate(dispatcher,"ipp_listen",3584,NULL,4,NULL)!=pdPASS){close(listener);return;}
     mdns_txt_item_t txt[]={{"txtvers","1"},{"qtotal","1"},{"rp","ipp/print"},{"ty",TITLE},
        {"product","(" TITLE ")"},{"pdl",PWG},{"Color","F"},{"Duplex","F"},{"USB_MFG","HP"},
-       {"USB_MDL","LaserJet 1020"},{"UUID",UUID},{"adminurl","http://hp1020.local/"}};
+       {"USB_MDL","LaserJet 1020"},{"UUID",UUID},{"adminurl",admin_url}};
     esp_err_t err=mdns_service_add(TITLE,"_ipp","_tcp",631,txt,sizeof txt/sizeof txt[0]);
     if(err==ESP_OK)err=mdns_service_subtype_add_for_host(TITLE,"_ipp","_tcp",NULL,"_print");
     ESP_LOGI(LOG,"IPP port 631, mDNS %s, PSRAM free %u",esp_err_to_name(err),

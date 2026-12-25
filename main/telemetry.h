@@ -14,6 +14,7 @@ typedef struct {
     int code,online,job,pages,total;
     int64_t status_at,count_at,job_at;
     bool query_due;
+    uint32_t starts,ends;
 } events_t;
 enum { NO_JOB, IN_PROGRESS, COMPLETE, FAILED, UNCONFIRMED };
 
@@ -54,8 +55,10 @@ static void parse_event(events_t *e,const char *buf,int64_t now){
     }
     if(strstr(s,"@PJL USTATUS JOB\n")){
         if(strstr(s,"\nSTART\n")){
+            e->starts++;
             e->job=IN_PROGRESS;e->pages=0;e->job_at=now;
         }else if(strstr(s,"\nEND\n")){
+            e->ends++;
             int n=number(field(s,"\nPAGES="));
             e->job=strstr(s,"\nRESULT=OK\n") && n>=0 ? COMPLETE :
                    (strstr(s,"\nRESULT=")&&!strstr(s,"\nRESULT=OK\n"))?FAILED:UNCONFIRMED;

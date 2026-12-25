@@ -92,6 +92,11 @@ static esp_err_t run_transfer(usb_host_client_handle_t client, usb_transfer_t *t
 }
 
 
+static esp_err_t send_bulk(usb_host_client_handle_t,usb_transfer_t*,const uint8_t*,size_t);
+#include "monitor.inc"
+#include "testpage.h"
+static atomic_int manual;
+static bool reopen;
 static esp_err_t read_firmware_version(usb_host_client_handle_t client, usb_transfer_t *transfer,
                                       bool *has_version)
 {
@@ -128,6 +133,14 @@ static esp_err_t read_firmware_version(usb_host_client_handle_t client, usb_tran
     for (int i = 2; i + 6 < length; ++i) {
         if ((i == 2 || id[i - 1] == ';') && memcmp(id + i, "FWVER:", 6) == 0 &&
             id[i + 6] != ';' && id[i + 6] != 0) {
+            xSemaphoreTake(metrics,portMAX_DELAY);
+            int k=0;
+            for(int j=i+6;j<length && id[j] && id[j]!=';' && k<31;j++){
+                unsigned ch=id[j];
+                fwver[k++]=(ch>=32 && ch<127 && ch!=34 && ch!=92)?ch:'_';
+            }
+            fwver[k]=0;
+            xSemaphoreGive(metrics);
             *has_version = true;
             break;
         }
@@ -157,7 +170,7 @@ static esp_err_t send_bulk(usb_host_client_handle_t client, usb_transfer_t *tran
     return ESP_OK;
 }
 
-#include "monitor.inc"
+
 static void receive_job(int socket_fd, usb_host_client_handle_t client, usb_transfer_t *transfer,
                         const printer_connection_t *connection)
 {
@@ -165,7 +178,7 @@ static void receive_job(int socket_fd, usb_host_client_handle_t client, usb_tran
     TickType_t last_data = xTaskGetTickCount();
     transfer->bEndpointAddress = PRINTER_BULK_OUT;
 
-    while (!connection->disconnected) {
+    while (!connection->disconnected && !cancelled) {
         usb_host_client_handle_events(client, 0);
         if (connection->disconnected) {
             break;
@@ -199,7 +212,7 @@ static void receive_job(int socket_fd, usb_host_client_handle_t client, usb_tran
         received_total += count;
         last_data = xTaskGetTickCount();
     }
-    ESP_LOGW(TAG, "Printer disconnected during TCP job");
+    if(!cancelled)ESP_LOGW(TAG, "Printer disconnected during TCP job");
 }
 
 // The USB client is owned by app_main. IPP transfers borrow the data
@@ -208,8 +221,24 @@ typedef struct { const void *data; size_t len; } usb_block_t;
 static SemaphoreHandle_t gate;
 static QueueHandle_t blocks, replies;
 
+bool printer_command(const char *cmd){
+    if(!strcmp(cmd,"cancel")){
+        if(printer!=BUSY)return false;
+        cancelled=true;
+        audit_event(9);
+        return true;
+    }
+    int op=!strcmp(cmd,"test")?1:!strcmp(cmd,"reconnect")?2:0;
+    if(!op || xSemaphoreTake(gate,0)!=pdTRUE)return false;
+    bool ok=printer==READY && !manual;
+    if(ok)manual=op;
+    xSemaphoreGive(gate);
+    return ok;
+}
 bool usb_begin(void){
     if(xSemaphoreTake(gate,0)!=pdTRUE) return false;
+    if(manual){xSemaphoreGive(gate);return false;}
+    cancelled=false;
     int expected=READY;
     if(!atomic_compare_exchange_strong(&printer,&expected,BUSY)){
         xSemaphoreGive(gate);
@@ -254,6 +283,12 @@ static void serve_printer(usb_host_client_handle_t client, usb_transfer_t *trans
         }
         return;
     }
+    xSemaphoreTake(metrics,portMAX_DELAY);
+    static bool seen;
+    if(seen)reconnects++;
+    seen=true;
+    log_locked(6);
+    xSemaphoreGive(metrics);
     printer = READY;
     ESP_LOGI(TAG, "Printer ready. Listening on TCP %d.", PRINT_PORT);
 
@@ -270,10 +305,33 @@ static void serve_printer(usb_host_client_handle_t client, usb_transfer_t *trans
             }
             continue;
         }
+        int op=atomic_exchange(&manual,0);
+        if(op==2){
+            reopen=true;
+            printer=INIT;
+            xSemaphoreGive(gate);
+            break;
+        }
+        if(op==1){
+            cancelled=false;
+            printer=BUSY;
+            audit_event(8);
+            for(size_t i=0;i<sizeof testpage && !cancelled;i+=TRANSFER_BUFFER_SIZE){
+                size_t n=sizeof testpage-i;
+                if(send_bulk(client,transfer,testpage+i,n>TRANSFER_BUFFER_SIZE?TRANSFER_BUFFER_SIZE:n)!=ESP_OK){
+                    audit_event(10);
+                    break;
+                }
+            }
+            printer=connection->disconnected?OFFLINE:READY;
+            xSemaphoreGive(gate);
+            continue;
+        }
         monitor_step(client,transfer,connection);
         if(connection->disconnected){xSemaphoreGive(gate);break;}
         int socket_fd = accept(listener, NULL, NULL);
         if (socket_fd >= 0) {
+            cancelled=false;
             printer = BUSY;
             struct sockaddr_in local;
             socklen_t len = sizeof local;
@@ -286,6 +344,7 @@ static void serve_printer(usb_host_client_handle_t client, usb_transfer_t *trans
         xSemaphoreGive(gate);
         if(socket_fd<0) vTaskDelay(pdMS_TO_TICKS(POLL_MS));
     }
+    manual=0;
     printer=OFFLINE;
     // Complete a racing producer before closing the USB handle.
     while(xSemaphoreTake(gate,0)!=pdTRUE){
@@ -390,6 +449,8 @@ static void handle_device(usb_host_client_handle_t client, printer_connection_t 
         ESP_LOGW(TAG, "Cannot close USB device: %s", esp_err_to_name(result));
     }
     if (connection->disconnected) printer = OFFLINE;
+    if(reopen && !connection->disconnected && result==ESP_OK)connection->pending_address=address;
+    reopen=false;
     connection->open_device = NULL;
 }
 

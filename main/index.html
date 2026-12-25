@@ -12,6 +12,8 @@
 .language{max-width:780px;padding:14px 16px 0;margin:auto;display:flex;justify-content:flex-end}
 .language select{font:600 14px system-ui;color:#076c68;background:white;padding:8px 12px;border:1px solid #cadcde;border-radius:10px}
 #server p{margin:12px 0}#firmware{max-width:100%}#server summary{cursor:pointer;font-weight:650}
+.actions,.reading{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0}.reading{justify-content:space-between;font-size:14px;padding:9px 0;border-bottom:1px solid #e1e9ec;margin:0;overflow-wrap:anywhere}
+.rows{max-height:300px;overflow:auto}#months .reading{background:linear-gradient(to right,#dcf4ee var(--bar),transparent 0) bottom left/100% 4px no-repeat}#stats .meters{grid-template-columns:repeat(3,minmax(0,1fr));overflow-wrap:anywhere}#export,h3{margin:18px 0 6px}h3{font-size:16px}#servermsg{overflow-wrap:anywhere}
 </style>
 <nav class="language"><select id="language" aria-label="Language / Язык"><option value="en">English</option><option value="ru">Русский</option></select></nav>
 <main id="gate" style="max-width:480px"><header>HP1020 Print Server</header>
@@ -29,10 +31,23 @@
 <div class="meters"><div><small>Printer total</small><b id="total">—</b></div><div><small>Today</small><b id="today">—</b></div><div><small>This month</small><b id="month">—</b></div><div><small>This year</small><b id="year">—</b></div></div>
 <p id="period">Waiting for the hardware counter…</p>
 <div id="summary" role="status"><div id="job">Waiting for printer data</div><p id="jobnote"></p></div></section>
+<section id="controls"><div class="flex"><h2>Printer controls</h2><small id="device"></small></div>
+<div class="actions"><button class="primary" data-op="test" disabled>Print test page</button><button data-op="cancel" disabled>Cancel transfer</button><button data-op="reconnect" disabled>Reconnect USB</button></div>
+<p id="actionmsg" role="status"></p></section>
+<section><details id="stats"><summary>Print history</summary>
+<div class="meters"><div><small>Completed</small><b id="done">–</b></div><div><small>Interrupted</small><b id="failed">–</b></div><div><small>Unconfirmed</small><b id="unknown">–</b></div></div>
+<p>Results reported by the printer. Jobs already buffered may still print after cancellation.</p>
+<h3>Recent jobs</h3><div id="jobs" class="rows"></div>
+<h3>Pages by month</h3><div id="months"></div>
+<button id="export" disabled>Download CSV</button></details></section>
+<section><details id="diagnostics"><summary>Diagnostics</summary><div id="readings"></div>
+<h3>Events since startup</h3><div class="rows" id="events"></div></details></section>
 <section><details id="server"><summary>Server settings</summary>
 <p><span>Firmware version</span> <b id="version">…</b></p>
-<h2>Update over Wi-Fi</h2>
-<p>Keep the ESP32 powered. Restarting interrupts printing. Use a signed HP1020 application file (.bin).</p>
+<label>Device name<input id="hostname" maxlength="31" autocapitalize="none" spellcheck="false"></label>
+<div class="actions"><button data-op="host" disabled>Save and restart</button><button data-op="restart" disabled>Restart server</button><button data-op="rollback" disabled>Roll back</button></div>
+<p id="servermsg" role="status"></p><h2>Update over Wi-Fi</h2>
+<p>Keep the ESP32 powered. Restarting interrupts printing. Use an HP1020 application file (.bin).</p>
 <p id="why"></p><form id="ota"><input type="file" id="firmware" accept=".bin" required disabled>
 <button class="primary" id="install" disabled>Install and restart</button></form>
 <p id="result" role="status"></p></details></section>
@@ -60,16 +75,38 @@
 <script>
 const $=id=>document.getElementById(id);
 const ruTexts={
+
+ "Printer controls": "Управление принтером",
+ "Print test page": "Тестовая страница",
+ "Cancel transfer": "Отменить передачу",
+ "Reconnect USB": "Переподключить USB",
+ "Print history": "История печати",
+ "Completed": "Завершено",
+ "Interrupted": "Прервано",
+ "Unconfirmed": "Нет подтверждения",
+ "Results reported by the printer. Jobs already buffered may still print after cancellation.": "Результаты сообщает принтер. После отмены страницы из памяти принтера могут выйти.",
+ "Recent jobs": "Последние задания",
+ "Pages by month": "Страницы по месяцам",
+ "Download CSV": "Скачать CSV",
+ "Diagnostics": "Диагностика",
+ "Events since startup": "События с момента запуска",
+ "Device name": "Имя устройства",
+ "Save and restart": "Сохранить и перезапустить",
+ "Restart server": "Перезапустить сервер",
+ "Roll back": "Откатить прошивку",
+ "Restarting interrupts printing.": "Перезапуск прервёт печать.",
+ "Available on home Wi-Fi only.": "Доступно только через домашнюю сеть."
+,
  "Server settings":"Настройки сервера",
  "Firmware version":"Версия прошивки",
  "Update over Wi-Fi":"Обновление по Wi-Fi",
- "Keep the ESP32 powered. Restarting interrupts printing. Use a signed HP1020 application file (.bin).":"Оставьте ESP32 под питанием. Перезапуск прервёт печать. Выберите подписанный файл приложения HP1020 (.bin).",
+ "Keep the ESP32 powered. Restarting interrupts printing. Use an HP1020 application file (.bin).":"Оставьте ESP32 под питанием. Перезапуск прервёт печать. Выберите файл приложения HP1020 (.bin).",
  "Install and restart":"Установить и перезапустить",
  "Connect through your home Wi-Fi.":"Подключитесь через домашнюю сеть Wi-Fi.",
  "Install this file and restart the server? Active print jobs will be interrupted.":"Установить этот файл и перезапустить сервер? Текущая печать прервётся.",
  "Uploading and verifying…":"Загрузка и проверка…",
  "Restarting. Sign in again after restart.":"Перезапуск. После него войдите снова.",
- "Invalid firmware or signature.":"Ошибка файла или подписи прошивки.",
+ "Invalid application file.":"Неверный файл приложения.",
  "Update interrupted. Check the version before retrying.":"Обновление прервано. Проверьте версию перед повтором.",
  "Printer settings": "Настройки принтера",
  "Use the administrator password for this page. You will enter your home Wi-Fi password separately.": "Введи пароль администратора. Пароль домашней сети понадобится при настройке Wi-Fi.",
@@ -331,7 +368,7 @@ async function send(body){
   const text=await r.text();
   if(!r.ok)return note(({Full:L('Five networks saved. Forget one to add another.'),Busy:L('Wait until printing finishes.'),Active:L('Connect to another network first.')})[text]||L('Could not save. Check the network details.'),true);
   if('=+'.includes(body[0]))$('form').reset();
-  note(text==='switch'?L('Connecting. Open hp1020.local on the selected network.'):L('Changes saved.'));
+  note(text==='switch'?L('Connecting. Open hp1020.local on the selected network.').replace('hp1020.local',host+'.local'):L('Changes saved.'));
   await refresh();
  }catch{note(L('Connection lost. Check saved networks after reconnecting.'),true)}finally{busy=false}
 }
@@ -431,14 +468,95 @@ function show(m){
 }
 let clockSent=false;
 let uploading=false;
+let snapshot,working=false,lan=false,previous='',host='hp1020';
+const tr=(en,ru)=>lang==='ru'?ru:en;
+const duration=n=>Math.floor(n/3600)+':'+[Math.floor(n/60)%60,n%60].map(v=>String(v).padStart(2,'0')).join(':');
+function buttons(){
+ for(const b of document.querySelectorAll('[data-op]')){
+  let op=b.dataset.op;
+  b.disabled=working||uploading||!lan||(op==='rollback'&&!previous)||
+    (op==='cancel'&&latest?.usb!==4)||(['test','reconnect'].includes(op)&&latest?.usb!==3);
+ }
+}
+function drawStats(){
+ const d=snapshot;if(!d)return;
+ const codes=lang==='ru'?['','Начало печати','Завершено','Прервано','Нет подтверждения','Запуск сервера','USB готов','USB отключён','Тестовая страница','Запрошена отмена','Ошибка передачи','Wi-Fi отключён','Wi-Fi подключён']:
+ ['','Printing','Completed','Interrupted','Unconfirmed','Server started','USB ready','USB disconnected','Test page','Cancel requested','Transfer error','Wi-Fi disconnected','Wi-Fi connected'];
+ const resets=lang==='ru'?['Неизвестно','Питание','Внешний сброс','Программный','Сбой','Таймер прерываний','Таймер задач','Сторожевой таймер','Пробуждение','Просадка питания','SDIO','USB','JTAG','eFuse','Сбой питания','Блокировка CPU']:
+ ['Unknown','Power on','External','Software','Panic','Interrupt watchdog','Task watchdog','Watchdog','Wake','Brownout','SDIO','USB','JTAG','eFuse','Power glitch','CPU lockup'];
+ const date=t=>t?new Date(t*1000).toLocaleString(lang==='ru'?'ru-RU':'en-GB'):'—';
+ const rows=(id,items)=>{
+  $(id).replaceChildren();
+  if(!items.length)$(id).textContent=tr('No records yet','Пока нет записей');
+  for(const [a,b] of items){
+   const el=document.createElement('div');el.className='reading';
+   const label=document.createElement('small'),v=document.createElement('b');
+   label.textContent=a;v.textContent=b;el.append(label,v);$(id).append(el);
+  }
+ };
+ const mem=v=>fmt(Math.round(v/1024))+tr(' KiB',' КиБ');
+ rows('readings',[[tr('Uptime','Время работы'),duration(d.up)],[tr('Reset reason','Причина перезапуска'),resets[d.reset]||d.reset],
+ [tr('Free RAM','Свободно RAM'),mem(d.ram)],[tr('Free PSRAM','Свободно PSRAM'),mem(d.psram)],['Wi-Fi',d.rssi?d.rssi+' dBm':'—'],
+ [tr('Printer firmware','Прошивка принтера'),d.fw||'—'],[tr('USB reconnects','Переподключения USB'),d.usb]]);
+ for(const key of ['done','failed','unknown'])$(key).textContent=fmt(d[key]);
+ rows('events',d.events.map(([t,s,k])=>[t?date(t):'+'+duration(s),codes[k]||messages()[k]?.[0]||'PJL '+k]));
+ rows('jobs',d.jobs.map(([t,p,k])=>[date(t),codes[k]+' · '+pageLabel(p)]));
+ rows('months',d.months.map(([m,p])=>[String(m).replace(/(....)(..)/,'$1-$2'),pageLabel(p)]));
+ const max=Math.max(1,...d.months.map(x=>x[1]));
+ [...$('months').children].forEach((el,i)=>el.style.setProperty('--bar',100*d.months[i][1]/max+'%'));
+ $('export').disabled=false;
+ $('device').textContent=d.host+'.local';
+ document.querySelector('footer').textContent='ESP32-S3 · '+d.host+'.local · '+tr('Trusted networks only','Только для доверенной сети');
+}
+async function diagnostics(){
+ try{
+  const r=await api('/diagnostics',{cache:'no-store'});
+  if(!r.ok)throw Error();
+  snapshot=await r.json();host=snapshot.host;
+  if(!$('hostname').value&&document.activeElement!==$('hostname'))$('hostname').value=host;
+  drawStats();
+ }catch{$('readings').textContent=tr('Data unavailable','Данные недоступны')}
+}
+$('export').onclick=()=>{
+ const d=snapshot;
+ const lines=[['type','time_utc_or_month','result','pages','jobs'],['total','','completed','',d.done],['total','','interrupted','',d.failed],['total','','unknown','',d.unknown],
+ ...d.months.map(([m,p])=>['month',m,'',p,'']),...d.jobs.map(([t,p,k])=>['job',t?new Date(t*1000).toISOString():'',['','','completed','interrupted','unknown'][k],p<0?'':p,1])];
+ const a=document.createElement('a');a.download=host+'-stats.csv';
+ a.href=URL.createObjectURL(new Blob([lines.map(x=>x.join(',')).join('\r\n')],{type:'text/csv'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+};
+for(const b of document.querySelectorAll('[data-op]'))b.onclick=async()=>{
+ const op=b.dataset.op,msg=$(b.closest('#server')?'servermsg':'actionmsg');
+ const name=$('hostname').value.trim().toLowerCase();
+ if(op==='host'&&!/^[a-z0-9]([a-z0-9-]{0,29}[a-z0-9])?$/.test(name)){msg.textContent=tr('Use 1–31 letters a–z, digits or internal hyphens.','Введите 1–31 символ a–z, цифры или дефисы внутри имени.');return}
+ const reboot=['host','restart','rollback'].includes(op);
+ if(!confirm(b.textContent+'? '+(op==='rollback'?previous+' ':'')+(reboot?L('Restarting interrupts printing.'):op==='cancel'?tr('Buffered pages may still print.','Страницы в памяти принтера могут выйти.'):'')))return;
+ working=true;buttons();msg.textContent='…';
+ try{
+  const r=await api('/control',{method:'POST',headers:{'X-HP1020':'1'},body:op==='host'?'host='+name:op});
+  if(!r.ok||await r.text()!=='ok')throw Error();
+  msg.textContent=reboot?L('Restarting. Sign in again after restart.'):tr('Command accepted','Команда принята');
+  if(reboot){
+   uploading=true;
+   if(op==='host')msg.textContent+=' http://'+name+'.local/';
+   setTimeout(()=>{if(op==='host')location.assign('http://'+name+'.local/');else location.reload()},12000);
+  }else setTimeout(diagnostics,1200);
+ }catch{msg.textContent=tr('Command failed. Check device status.','Команда не выполнена. Проверьте состояние устройства.')}
+ finally{working=false;buttons()}
+};
+for(const id of ['diagnostics','stats'])$(id).ontoggle=()=>{if($(id).open)diagnostics()};
+document.addEventListener('hp-language',drawStats);
+
 async function serverInfo(){
- if(uploading||!$('server').open)return;
+ if(uploading)return;
  try{
   const r=await api('/server',{cache:'no-store'});
   if(!r.ok)throw Error();
   const data=await r.json();
   if(uploading)return;
-  $('version').textContent=data.version;
+  lan=!data.reason;previous=data.previous;buttons();
+  $('version').textContent=data.version+' · '+data.slot;
+  if(!lan)$('actionmsg').textContent=L('Available on home Wi-Fi only.');
+  else if($('actionmsg').textContent===L('Available on home Wi-Fi only.'))$('actionmsg').textContent='';
   $('why').textContent=L(({lan:'Connect through your home Wi-Fi.',})[data.reason]||'');
   $('firmware').disabled=!!data.reason;
   $('install').disabled=!!data.reason||!$('firmware').files.length;
@@ -450,9 +568,9 @@ $('ota').onsubmit=async e=>{
  e.preventDefault();
  const f=$('firmware').files[0];
  if(uploading||!f||$('install').disabled)return;
- if(f.size<8192||f.size>3145728||f.size%4096){$('result').textContent=L('Invalid firmware or signature.');return}
+ if(f.size<8192||f.size>3145728){$('result').textContent=L('Invalid application file.');return}
  if(!confirm(L('Install this file and restart the server? Active print jobs will be interrupted.')))return;
- uploading=true;$('install').disabled=$('firmware').disabled=true;
+ uploading=true;buttons();$('install').disabled=$('firmware').disabled=true;
  $('result').textContent=L('Uploading and verifying…');
  try{
   const r=await api('/update',{method:'POST',headers:{'X-HP1020':'1','Content-Type':'application/octet-stream'},body:f});
@@ -460,8 +578,8 @@ $('ota').onsubmit=async e=>{
   $('result').textContent=L('Restarting. Sign in again after restart.');
   setTimeout(()=>location.reload(),12000);
  }catch(err){
-  $('result').textContent=L(err.message==='400'?'Invalid firmware or signature.':'Update interrupted. Check the version before retrying.');
-  uploading=false;serverInfo();
+  $('result').textContent=L(err.message==='400'?'Invalid application file.':'Update interrupted. Check the version before retrying.');
+  uploading=false;buttons();serverInfo();
  }
 };
 async function watch(){
@@ -470,7 +588,7 @@ async function watch(){
   try{
    const r=await api('/metrics',{cache:'no-store',signal:AbortSignal.timeout(5500)});
    if(!r.ok)throw Error();
-   const m=await r.json();show(m);
+   const m=await r.json();show(m);buttons();
    if(!m.date&&!clockSent){
     clockSent=true;
     const c=await api('/metrics',{method:'POST',headers:{'X-HP1020':'1'},body:String(Math.floor(Date.now()/1000)),signal:AbortSignal.timeout(5000)});
@@ -478,12 +596,12 @@ async function watch(){
    }
   }catch{
    latest=null;clockSent=false;$('live').textContent=L('Server offline');$('state').textContent=L('Status unavailable');$('state').className='';
-   $('detail').textContent=L('Check Wi-Fi and open hp1020.local.');$('jobnote').textContent=L('Last known data. Reconnecting…');
+   $('detail').textContent=L('Check Wi-Fi and open hp1020.local.').replace('hp1020.local',host+'.local');$('jobnote').textContent=L('Last known data. Reconnecting…');
   }
  }
  setTimeout(watch,document.hidden?4000:1500);
 }
-async function poll(){security();if(!document.hidden&&!uploading){await refresh();await serverInfo()}setTimeout(poll,12000)}
+async function poll(){security();if(!document.hidden&&!uploading){await refresh();await serverInfo();await diagnostics()}setTimeout(poll,12000)}
 document.addEventListener('hp-language',()=>{serverInfo();if(latest)show(latest)});
 init();})();
 </script></html>

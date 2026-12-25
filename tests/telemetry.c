@@ -25,6 +25,9 @@ int main(void){
  push(&f,&e,"@PJL USTATUS JOB\nEND\nPAGES=1\n\f");assert(e.job==UNCONFIRMED);
  push(&f,&e,"@PJL USTATUS JOB\nEND\nRESULT=OK\nPAGES=2\n");assert(e.job==UNCONFIRMED);
  push(&f,&e,"\f");assert(e.job==COMPLETE&&e.pages==2);
+ assert(e.starts==1 && e.ends==3);
+ push(&f,&e,"@PJL USTATUS JOB\nEND\nRESULT=OK\nPAGES=4\n\f");
+ assert(e.ends==4 && e.job==COMPLETE && e.pages==4);
  for(int i=0;i<650;i++)push(&f,&e,"x");
  push(&f,&e,"\f@PJL INFO PAGECOUNT\n42\n\f");assert(e.total==42);
  push(&f,&e,"@PJL INFO PAGECOUNT\n42x\n\f");assert(e.total==42);

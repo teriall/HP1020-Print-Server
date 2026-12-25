@@ -22,13 +22,15 @@ static atomic_bool online, setup, scanning;
 static atomic_int requested = -1;
 static esp_netif_t *sta;
 atomic_int printer;
+char hostname[32]="hp1020";
 extern const char page[] asm("_binary_index_html_start");
 
 static void event(void *arg,esp_event_base_t base,int32_t id,void *data){
-    if(base==WIFI_EVENT) online=false;
+    if(base==WIFI_EVENT){online=false;audit_event(11);}
     else {
         ip_event_got_ip_t *ip=data;
         online=true;
+        audit_event(12);
         ESP_LOGI("portal","Wi-Fi IP: " IPSTR,IP2STR(&ip->ip_info.ip));
     }
 }
@@ -201,6 +203,7 @@ static esp_err_t handler(httpd_req_t *r){
         return fail(r,"401 Unauthorized","Sign in");
     }
     httpd_resp_set_type(r,"text/plain; charset=utf-8");
+    if(r->method==HTTP_GET && !strcmp(r->uri,"/diagnostics")) return diagnostics(r);
     if(r->method==HTTP_GET && !strcmp(r->uri,"/server")) return server_info(r);
     if(r->method==HTTP_GET && !strcmp(r->uri,"/metrics")) return monitor_http(r);
     if(r->method==HTTP_GET){
@@ -219,6 +222,7 @@ static esp_err_t handler(httpd_req_t *r){
     }
     if(httpd_req_get_hdr_value_str(r,"X-HP1020",input,sizeof input)!=ESP_OK || strcmp(input,"1"))
         return fail(r,"403 Forbidden","Forbidden");
+    if(!strcmp(r->uri,"/control")) return control(r);
     if(!strcmp(r->uri,"/update")) return update_server(r);
     if(!strcmp(r->uri,"/metrics")) return monitor_http(r);
     if(!strcmp(r->uri,"/scan")) return scan_networks(r);
@@ -341,7 +345,10 @@ void start_wifi(void){
     ESP_ERROR_CHECK(esp_event_loop_create_default());
     sta=esp_netif_create_default_wifi_sta();
     esp_netif_create_default_wifi_ap();
-    ESP_ERROR_CHECK(esp_netif_set_hostname(sta,"hp1020"));
+    sz=sizeof hostname;
+    if(nvs_get_str(store,"host",hostname,&sz)!=ESP_OK || !valid_name(hostname))
+        strcpy(hostname,"hp1020");
+    ESP_ERROR_CHECK(esp_netif_set_hostname(sta,hostname));
     wifi_init_config_t init=WIFI_INIT_CONFIG_DEFAULT();
     ESP_ERROR_CHECK(esp_wifi_init(&init));
     ESP_ERROR_CHECK(esp_wifi_set_storage(WIFI_STORAGE_RAM));
@@ -355,17 +362,19 @@ void start_wifi(void){
     ESP_ERROR_CHECK(esp_wifi_start());
     monitor_init();
     ESP_ERROR_CHECK(mdns_init());
-    ESP_ERROR_CHECK(mdns_hostname_set("hp1020"));
+    ESP_ERROR_CHECK(mdns_hostname_set(hostname));
     ESP_ERROR_CHECK(mdns_service_add("HP LaserJet 1020","_http","_tcp",80,NULL,0));
     httpd_config_t config=HTTPD_DEFAULT_CONFIG();
     config.uri_match_fn=httpd_uri_match_wildcard;
-    config.max_uri_handlers=12;
+    config.max_uri_handlers=15;
     config.stack_size=16384;
     config.lru_purge_enable=true;
     config.max_open_sockets=5;
     httpd_handle_t http;
     ESP_ERROR_CHECK(httpd_start(&http,&config));
-    httpd_uri_t routes[]={{.uri="/",.method=HTTP_GET,.handler=handler},
+    httpd_uri_t routes[]={{.uri="/control",.method=HTTP_POST,.handler=handler},
+                          {.uri="/diagnostics",.method=HTTP_GET,.handler=handler},
+                          {.uri="/",.method=HTTP_GET,.handler=handler},
                           {.uri="/metrics",.method=HTTP_GET,.handler=handler},
                           {.uri="/metrics",.method=HTTP_POST,.handler=handler},
                           {.uri="/server",.method=HTTP_GET,.handler=handler},

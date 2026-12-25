@@ -1,6 +1,6 @@
 # HP1020 Print Server
 
-[Инструкция на русском](README.ru.md) · **Version 1.1.2**
+[Инструкция на русском](README.ru.md) · **Version 1.2.0**
 
 Print over Wi-Fi from Android or macOS with an ESP32-S3 and an HP LaserJet 1020. The board loads the printer firmware on power-up. You can save five Wi-Fi networks and check USB status in your browser.
 
@@ -59,10 +59,21 @@ The JBIG encoder by Markus Kuhn comes from [foo2zjs](https://github.com/OpenPrin
 3. Choose `build/hp1020_printserver.bin` and select **Install and restart**. Any printer state is allowed. **Restarting interrupts active print jobs.** Keep power connected.
 4. Reopen the dashboard and check the version. Wi-Fi profiles and settings are retained. If the new application fails to confirm startup, the board rolls back on the next boot.
 
-Without an administrator password, anyone on your LAN can initiate a signed update. Replacing a lost signing key requires USB installation.
 
 ## Reading the counters
 
 The printer confirms job completion separately from the computer queue. The last result stays visible until restart. The printer reports an empty tray after a failed feed attempt.
 
 The lifetime count comes from the printer. Period totals track increases from the first reading, using the observation date in Europe/Warsaw. Undated pages appear separately.
+Version 1.2.0 accepts application images without 4096-byte padding. If the previous dashboard rejects the file, back up your settings and install this version once via COM/UART using `idf.py -p PORT flash`. Use only the application for OTA. A merged factory image is for USB installation and can overwrite settings.
+
+## Dashboard controls
+
+Use the home LAN. Anyone on this network can control and update the device unless you set an administrator password.
+
+- **Print test page** prints an A4 sheet with an HP 1020 label, border and line patterns. **Reconnect USB** reopens the interface of a ready printer and checks HP firmware. It does not cycle power or interrupt a stalled USB transfer.
+- **Cancel transfer** stops further transmission when the current operation returns. Pages already buffered may still print.
+- **Server settings** lets you restart the ESP32 and change the host name. Use 1–31 ASCII letters, digits or internal hyphens without the .local suffix. Visit the new name with .local after reboot. Update saved printer queues if needed.
+- **Roll back** becomes available after an update from this dashboard when the previous image is still available. Settings stay unchanged. Let jobs finish before restarting or rolling back.
+- **Diagnostics** shows uptime, reset reason, free RAM and PSRAM, Wi-Fi signal, HP firmware, USB reconnections and the last 32 events since boot.
+- **Print history** persists 20 recent PJL outcomes, cumulative completed, interrupted and unconfirmed counts, and up to 12 recorded months of page totals. Results depend on printer feedback. A cancel request alone does not confirm an interruption. Timestamps may be unavailable before clock sync. Month boundaries use CET/CEST. **Download CSV** exports counts and job timestamps in UTC. No document names or contents are stored.
