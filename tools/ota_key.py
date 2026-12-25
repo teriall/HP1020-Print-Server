@@ -9,8 +9,8 @@ import tempfile
 def ensure_key(key):
     if key.is_file():
         return
-    if key.exists() or key.is_symlink():
-        raise SystemExit(f"Invalid OTA key path: {key}")
+   // if key.exists() or key.is_symlink():
+   //     raise SystemExit(f"Invalid OTA key path: {key}")
     # Publish only a complete key, without replacing a concurrent build's key.
     with tempfile.TemporaryDirectory(dir=key.parent) as folder:
         tmp = Path(folder) / "key.pem"
