@@ -6,15 +6,9 @@ Print over Wi-Fi from Android or macOS with an ESP32-S3 and an HP LaserJet 1020.
 
 Based on the original project shared by Roman Pankov, [@pankovr_tech](https://t.me/pankovr_tech).
 
-## Printer monitoring
+Use the top-right menu to switch between English and Russian. The dashboard shows printer status, the last job result, the lifetime page count and daily, monthly and yearly totals.
 
-English is the default. Select Русский in the top-right menu to switch languages. Your browser saves the choice for the current address.
-
-The dashboard shows warm-up, readiness, printing, an open cover and a missing cartridge. It reads PJL events and the hardware page counter. A successful job needs a printer JOB END message with RESULT=OK and a page count. The client print queue can finish earlier. Last job details last until restart.
-
-Daily, monthly and yearly counters track hardware count increases since installation, by observation date in Europe/Warsaw. The ESP32 saves totals to NVS. Time comes from pool.ntp.org or the browser if the clock is unset. Undated increments appear separately. An empty tray is detected only after an attempted paper feed.
-
-Run `cc -Imain tests/telemetry.c -o /tmp/hp1020-check && /tmp/hp1020-check` to test the parser and counters.
+Already running an OTA build? [Update over Wi-Fi](#update-over-wi-fi).
 
 ## Build and flash
 
@@ -60,9 +54,15 @@ The JBIG encoder by Markus Kuhn comes from [foo2zjs](https://github.com/OpenPrin
 
 ## Update over Wi-Fi
 
-1. Run `idf.py build` with the original signing key. Boards without OTA partitions need a one-time [full USB installation](docs/BUILD.md).
+1. Update the source and run `idf.py build`. Boards without OTA partitions need a one-time [full USB installation](docs/BUILD.md).
 2. On your trusted LAN, open [hp1020.local](http://hp1020.local/) → **Server settings**. Sign in if you set an administrator password. Updates are unavailable on HP1020-Setup.
-3. Choose the signed application `build/hp1020_printserver.bin` and select **Install and restart**. Any printer state is allowed. **Restarting interrupts active print jobs.** Keep power connected.
+3. Choose `build/hp1020_printserver.bin` and select **Install and restart**. Any printer state is allowed. **Restarting interrupts active print jobs.** Keep power connected.
 4. Reopen the dashboard and check the version. Wi-Fi profiles and settings are retained. If the new application fails to confirm startup, the board rolls back on the next boot.
 
 Without an administrator password, anyone on your LAN can initiate a signed update. Replacing a lost signing key requires USB installation.
+
+## Reading the counters
+
+The printer confirms job completion separately from the computer queue. The last result stays visible until restart. The printer reports an empty tray after a failed feed attempt.
+
+The lifetime count comes from the printer. Period totals track increases from the first reading, using the observation date in Europe/Warsaw. Undated pages appear separately.

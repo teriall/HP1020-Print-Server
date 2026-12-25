@@ -4,8 +4,6 @@ Open an [ESP-IDF](https://github.com/espressif/esp-idf/releases/tag/v6.1.1) term
 
 ## First installation
 
-Generate a signing key once with `espsecure generate-signing-key --version 2 ../hp-ota.pem`. The build expects this private key one directory above the repository. Keep a secure backup and reuse it for every update. Never commit it.
-
 ```sh
 curl -fL https://www.openprinting.org/download/printdriver/auxfiles/HP/plugins/hp_laserjet_1020.plugin -o hp_laserjet_1020.plugin
 python tools/setup.py firmware hp_laserjet_1020.plugin
@@ -13,7 +11,9 @@ idf.py set-target esp32s3
 idf.py build
 ```
 
-For a blank board run `idf.py -p PORT -b 115200 flash monitor`. Replace PORT with the COM/UART device. Continue with [Wi-Fi setup](../README.md#connect-to-wi-fi). The optional offline provisioning tool `python tools/setup.py settings` generates private files locally, including `private/setup-password.txt`. The normal installation skips this tool.
+The build creates `../hp-ota.pem` automatically if missing. Keep a private backup. When moving the project, restore this file one directory above the repository before building. Boards previously flashed with another key will reject the update.
+
+For a blank board run `idf.py -p PORT -b 115200 flash monitor`. Replace PORT with the COM/UART device. Continue with [Wi-Fi setup](../README.md#connect-to-wi-fi).
 
 ## Existing boards
 
@@ -22,6 +22,8 @@ For pre-OTA boards, check the 16 MB flash size and back up your settings before 
 For subsequent updates, build with the same key and follow [Update over Wi-Fi](../README.md#update-over-wi-fi). Select only the signed application. Never upload the bootloader, a merged flash image or an unsigned build.
 
 ## Checks
+
+Run `cc -Imain tests/telemetry.c -o /tmp/hp1020-check && /tmp/hp1020-check` to test the parser and counters.
 
 With CUPS ipptool installed, query the printer and validate a job without using paper.
 
