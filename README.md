@@ -2,11 +2,25 @@
 
 [Инструкция на русском](README.ru.md) · **Version 1.2.0**
 
-Print over Wi-Fi from Android or macOS with an ESP32-S3 and an HP LaserJet 1020. The board loads the printer firmware on power-up. You can save five Wi-Fi networks and check USB status in your browser.
+Print over Wi-Fi from Android, Windows 11 or macOS with an ESP32-S3 and an HP LaserJet 1020. The board loads the printer firmware on power-up. You can save five Wi-Fi networks and check USB status in your browser.
 
 Based on the original project shared by Roman Pankov, [@pankovr_tech](https://t.me/pankovr_tech).
 
 Use the top-right menu to switch between English and Russian. The dashboard shows printer status, the last job result, the lifetime page count and daily, monthly and yearly totals.
+
+![Dashboard with sample data in Russian](docs/dashboard.png)
+
+[Mobile view](docs/mobile.png) · Both screenshots show sample data.
+
+| Tab | Available controls |
+| --- | --- |
+| Home | Status, counters, last job, test page, transfer cancellation and USB reconnection |
+| Information | Print history, CSV export, diagnostics and event log |
+| Settings | Saved Wi-Fi networks, scanning and connection |
+| Security | Administrator and HP1020-Setup passwords |
+| Maintenance | Device name, restart, Wi-Fi update and rollback |
+
+Connection details and quick links appear on the right, or below the main content on narrow screens.
 
 Already running an OTA build? [Update over Wi-Fi](#update-over-wi-fi).
 
@@ -17,10 +31,10 @@ Use an **ESP32-S3 N16R8** with separate USB and COM ports. Connect COM/UART with
 ## Connect to Wi-Fi
 
 1. Join **HP1020-Setup** without a password. The setup page opened automatically on a Pixel 9. If it does not open, tap the sign-in notification or visit [192.168.4.1](http://192.168.4.1/).
-2. A fresh board opens the dashboard directly. Under **Connect to home Wi-Fi**, choose **Scan networks**, select your 2.4 GHz WPA2/WPA3 network, enter its password and click **Save and connect**.
+2. A fresh board opens the dashboard directly. Under **Settings → Connect to home Wi-Fi**, choose **Scan networks**, select your 2.4 GHz WPA2/WPA3 network, enter its password and click **Save and connect**.
 3. The hotspot closes when the board connects. Rejoin your home Wi-Fi and open [hp1020.local](http://hp1020.local/) or use the IP address from your router.
 
-### Optional security
+### Security → Optional security
 
 Both protections start off. Anyone who can reach the board can change settings until you set an admin password. HTTP is unencrypted. Use a trusted network.
 
@@ -45,6 +59,7 @@ For permanent wiring, verify the USB-B pins by continuity with power disconnecte
 
 Power on both devices and wait for **Ready to print**. Allow about 35 seconds after the printer firmware loads.
 
+- **Windows 11** — printer installation and printing were tested successfully on hardware.
 - **Android** — enable the default print service. Open a document and choose **Print → HP LaserJet 1020 → A4**. Printing was tested on two Android phones, including a Google Pixel 9. IPP uses `ipp://hp1020.local:631/ipp/print` and PWG Raster.
 - **macOS** — follow the [Mac driver guide](macos/README.md) to create a RAW queue on port 9100.
 
@@ -55,17 +70,20 @@ The JBIG encoder by Markus Kuhn comes from [foo2zjs](https://github.com/OpenPrin
 ## Update over Wi-Fi
 
 1. Update the source and run `idf.py build`. Boards without OTA partitions need a one-time [full USB installation](docs/BUILD.md).
-2. On your trusted LAN, open [hp1020.local](http://hp1020.local/) → **Server settings**. Sign in if you set an administrator password. Updates are unavailable on HP1020-Setup.
+2. On your trusted LAN, open [hp1020.local](http://hp1020.local/) → **Maintenance → Server settings → Update over Wi-Fi**. Sign in if you set an administrator password. Updates are unavailable on HP1020-Setup.
 3. Choose `build/hp1020_printserver.bin` and select **Install and restart**. Any printer state is allowed. **Restarting interrupts active print jobs.** Keep power connected.
 4. Reopen the dashboard and check the version. Wi-Fi profiles and settings are retained. If the new application fails to confirm startup, the board rolls back on the next boot.
 
+
+The five-tab dashboard was installed successfully over Wi-Fi on an ESP32-S3. In the previous single-page interface, open **Server settings** directly. Both builds report version 1.2.0. After reboot, reload the page and check for five tabs and a printer icon next to the model name.
+
+Version 1.2.0 accepts application images without 4096-byte padding. If the previous dashboard rejects the file, back up your settings and install this version once via COM/UART using `idf.py -p PORT flash`. Use only the application for OTA. A merged factory image is for USB installation and can overwrite settings.
 
 ## Reading the counters
 
 The printer confirms job completion separately from the computer queue. The last result stays visible until restart. The printer reports an empty tray after a failed feed attempt.
 
 The lifetime count comes from the printer. Period totals track increases from the first reading, using the observation date in Europe/Warsaw. Undated pages appear separately.
-Version 1.2.0 accepts application images without 4096-byte padding. If the previous dashboard rejects the file, back up your settings and install this version once via COM/UART using `idf.py -p PORT flash`. Use only the application for OTA. A merged factory image is for USB installation and can overwrite settings.
 
 ## Dashboard controls
 

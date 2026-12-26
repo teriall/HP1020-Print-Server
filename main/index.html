@@ -14,8 +14,61 @@
 #server p{margin:12px 0}#firmware{max-width:100%}#server summary{cursor:pointer;font-weight:650}
 .actions,.reading{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0}.reading{justify-content:space-between;font-size:14px;padding:9px 0;border-bottom:1px solid #e1e9ec;margin:0;overflow-wrap:anywhere}
 .rows{max-height:300px;overflow:auto}#months .reading{background:linear-gradient(to right,#dcf4ee var(--bar),transparent 0) bottom left/100% 4px no-repeat}#stats .meters{grid-template-columns:repeat(3,minmax(0,1fr));overflow-wrap:anywhere}#export,h3{margin:18px 0 6px}h3{font-size:16px}#servermsg{overflow-wrap:anywhere}
+:root{--blue:#007caf;--line:#d7e0e6}
+body{background:white;border-top:4px solid #0096d6;color:#23313d;font:14px/1.5 Arial,sans-serif}
+.wrap,footer{max-width:1220px;margin:auto;padding:0 32px}
+.mast .wrap,.tools,.brand,.tabs .wrap{display:flex;align-items:center}
+.mast .wrap{justify-content:space-between;min-height:84px;gap:12px}
+.brand{font-size:27px;font-weight:600;letter-spacing:-.7px;gap:13px;color:#141f28}
+.brand svg{width:36px;height:36px;flex:none;display:block}
+.tools{gap:16px;font-size:13px}.language{padding:0;margin:0}.language select,button,input{font:inherit;color:#253849;border-radius:4px;border:1px solid #bdcbd3;padding:8px 13px}.language select{padding:6px 10px}
+#live{color:#267555}
+main{max-width:none;padding:0}
+.tabs{background:#37424c}.tabs .wrap{overflow:auto;scrollbar-width:thin}
+a{text-decoration:none;color:var(--blue)}a:hover{text-decoration:underline}
+.tabs a{color:white;font-weight:600;padding:13px 23px;white-space:nowrap}
+.tabs a:hover{background:#475764;text-decoration:none}
+.tabs a[aria-current]{background:#008ac5}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 250px;min-height:550px}
+.layout.split{grid-template-columns:190px minmax(0,1fr) 250px}
+aside{padding:28px 0 24px 24px;border-left:1px solid var(--line)}
+#side{padding:28px 0;border:0;border-right:1px solid var(--line)}
+#side h2{margin-bottom:18px}
+aside a{display:block;padding:7px 0;font-size:14px}
+#sub a{padding:10px 12px;color:#23313d}#sub a[aria-current]{background:#def2fc;color:#005e8a;border-left:3px solid #0096d6;font-weight:bold}
+aside h2{font-size:17px}
+#desk h2{padding-bottom:9px;border-bottom:2px solid #a7d6eb}
+dl{margin:16px 0 26px}dt{font-size:12px;color:#5d7180}dd{margin:1px 0 12px;overflow-wrap:anywhere;font-weight:600}
+#quick{margin-top:8px}#quick a:after{content:'›';float:right}
+#content{padding:26px 36px 36px 0;min-width:0}.split #content{padding-left:26px}
+section,.hero{border:0;border-radius:0;margin:0;padding:0;background:white;color:inherit}
+section+section{margin-top:28px}#content>section[hidden],button[hidden],#panel[hidden],#side[hidden]{display:none}
+#content>section:nth-child(n+4){margin-top:0}
+#content>section:nth-child(8),#content>section:nth-child(10){margin-top:30px}
+#gate{padding:35px 20px}
+h1,h2,h3,summary{letter-spacing:-.25px;font-weight:600}h1,details:is(#server,#stats,#diagnostics)>summary{font-size:22px}
+h2,h3{font-size:17px}
+.hero strong,#state.ready,#state.error,#state.cover,#state.warm,#state.print{background:none;color:#243642;padding:0;font-size:19px;margin:19px 0 2px}
+#state:before{background:#83939f;width:10px;height:10px;margin-right:10px}
+#state.ready:before{background:#119461}#state.error:before{background:#cc343e}#state.cover:before,#state.warm:before{background:#fdad1c}#state.print:before{background:#0096d6}
+.hero p,p,small,label{color:#526572;font-size:14px}small,#period{font-size:13px}
+
+.meters{gap:0;border:1px solid var(--line);border-radius:5px;margin:12px 0}
+.meters div,.meters div:first-child{background:#f5f8fa;border-radius:0;color:inherit;padding:15px 20px}
+.meters div+div{border-left:1px solid var(--line)}
+.meters b{font-size:26px}.meters div:first-child b{color:#007bb1}
+.last,#controls .flex,h3{margin-top:24px;padding-top:18px;border-top:1px solid var(--line)}
+#summary{border:0;margin:10px 0;padding:0}#job.confirmed{color:#166747}
+button{font-weight:600;color:#056b99}button.primary{background:#007eb5;border-color:#007eb5}button:hover{background:#edf7fc}button.primary:hover{background:#006898}
+button:disabled{opacity:.52;cursor:default}
+input{max-width:440px}details summary{margin-bottom:14px}
+details:is(#server,#stats,#diagnostics)>summary{list-style:none;border-bottom:1px solid var(--line);padding-bottom:10px}
+.reading{padding:9px 10px}.reading:nth-child(odd){background-color:#f5f8fa}#months .reading{background-image:linear-gradient(to right,#95d5ef var(--bar),transparent 0)}
+footer{border-top:1px solid var(--line);padding:16px 0;color:#647583}
+@media(max-width:940px){.layout,.layout.split{grid-template-columns:minmax(0,1fr)}aside,#side{border:0;border-top:1px solid var(--line);padding:18px 0}#side h2{display:none}#sub{display:flex}#content,.split #content{padding:18px 0}.tabs a{padding:12px 14px}dl{display:grid;grid-template-columns:105px 1fr}.wrap{padding:0 18px}}
+@media(max-width:650px){.mast .wrap{min-height:66px}.brand{font-size:18px;gap:7px}.brand svg{width:26px;height:26px}.tools{gap:4px;font-size:12px;flex-wrap:wrap;justify-content:end}.tools small,#live{display:none}.language select,#logout{padding:5px}.tabs .wrap{flex-wrap:wrap;padding:0 7px}.tabs a{font-size:13px;padding:10px 9px}.hero>div{min-width:160px}h1{font-size:19px}.meters div,.meters div:first-child{padding:10px}.meters div:nth-child(n+3){border-top:1px solid var(--line)}.meters b{font-size:22px}#stats .meters{grid-template-columns:1fr}#stats .meters div{display:flex;justify-content:space-between;align-items:center}input{font-size:16px}.actions{gap:6px}.actions button{font-size:13px;padding:9px}footer{font-size:12px}}
 </style>
-<nav class="language"><select id="language" aria-label="Language / Язык"><option value="en">English</option><option value="ru">Русский</option></select></nav>
+<div class="mast"><div class="wrap"><div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true" fill="white" stroke="#007fb6" stroke-width="2.2" stroke-linejoin="round"><path d="M8 13V4h20v9"/><rect x="2" y="11" width="32" height="15" rx="4" fill="#007fb6"/><circle cx="28" cy="16" r="1.5" stroke="none"/><path d="M8 21h20v11H8z"/><path d="M13 25h10m-10 3.5h7" stroke-width="1.6" stroke-linecap="round"/></svg>HP LaserJet 1020</div><div class="tools"><span id="live"></span><button id="logout" hidden onclick="location.reload()">Sign out</button><nav class="language"><select id="language" aria-label="Language / Язык"><option value="en">English</option><option value="ru">Русский</option></select></nav></div></div></div>
 <main id="gate" style="max-width:480px"><header>HP1020 Print Server</header>
 <section><h1 id="heading">Printer settings</h1>
 <p style="margin-top:10px">Use the administrator password for this page. You will enter your home Wi-Fi password separately.</p>
@@ -24,13 +77,15 @@
 <button class="primary" id="submitlogin">Sign in</button></form>
 <p id="loginmsg" role="status" style="margin-top:12px">Connecting…</p>
 <button hidden id="retry" onclick="location.reload()">Retry</button></section></main>
-<main id="panel" hidden><header><span>HP1020 Print Server</span><span id="live">Connecting…</span><button id="logout" hidden onclick="location.reload()">Sign out</button></header>
-<section class="hero flex"><div><h1>HP LaserJet 1020</h1><strong id="state">Checking USB…</strong><p id="detail"></p></div>
-<svg viewBox="0 0 110 110" fill="none" stroke="#adf0db" stroke-width="3" stroke-linejoin="round"><path d="M25 35V9h60v26M25 79H8V42q0-7 7-7h80q7 0 7 7v37H85"/><path d="M23 63h64M28 64v35h54V64M39 76h32m-32 10h22"/><circle cx="87" cy="49" r="2"/></svg></section>
+<main id="panel" hidden><div class="tabs"><div class="wrap" id="tabs"></div></div>
+<div class="layout wrap"><aside id="side"><h2 id="group"></h2><div id="sub"></div></aside>
+<div id="content">
+<section class="hero flex"><div><h1>Device status</h1><strong id="state">Checking USB…</strong><p id="detail"></p></div>
+</section>
 <section><div class="flex"><h2>Pages printed</h2><small id="meterdate"></small></div>
 <div class="meters"><div><small>Printer total</small><b id="total">—</b></div><div><small>Today</small><b id="today">—</b></div><div><small>This month</small><b id="month">—</b></div><div><small>This year</small><b id="year">—</b></div></div>
 <p id="period">Waiting for the hardware counter…</p>
-<div id="summary" role="status"><div id="job">Waiting for printer data</div><p id="jobnote"></p></div></section>
+<h2 class="last">Last job</h2><div id="summary" role="status"><div id="job">Waiting for printer data</div><p id="jobnote"></p></div></section>
 <section id="controls"><div class="flex"><h2>Printer controls</h2><small id="device"></small></div>
 <div class="actions"><button class="primary" data-op="test" disabled>Print test page</button><button data-op="cancel" disabled>Cancel transfer</button><button data-op="reconnect" disabled>Reconnect USB</button></div>
 <p id="actionmsg" role="status"></p></section>
@@ -71,10 +126,10 @@
 <label>Confirm password<input autocomplete="new-password" id="again" type="password" required></label>
 <div class="flex"><button class="primary">Save admin password</button><button type="button" id="removeadmin" hidden>Remove admin password</button></div></form><p id="passmsg" role="status"></p></details></section>
 <section><details><summary>Moving to another network?</summary><p>If the server cannot connect within 22 seconds, join HP1020-Setup (open unless you set a password). Open http://192.168.4.1 and sign in if prompted. After adding a network, join it and open http://hp1020.local.</p></details></section>
-<footer>ESP32-S3 · hp1020.local · Use a trusted network only</footer></main>
+</div><aside id="desk"><h2>Connection</h2><dl><dt>Server</dt><dd id="address">—</dd><dt>Wi-Fi</dt><dd id="wifiName">—</dd><dt>IP</dt><dd id="addr">—</dd><dt>Firmware</dt><dd id="rev">—</dd></dl><h2>Quick links</h2><div id="quick"></div></aside></div><footer>ESP32-S3 · hp1020.local · Use a trusted network only</footer></main>
 <script>
 const $=id=>document.getElementById(id);
-const ruTexts={
+const ruTexts={"Home": "Главная", "Information": "Информация", "Settings": "Настройки", "Security": "Безопасность", "Maintenance": "Обслуживание", "Device status": "Состояние устройства", "Connection": "Подключение", "Quick links": "Быстрые ссылки", "Network settings": "Настройки сети", "Device overview": "Обзор устройства", "Last job": "Последнее задание", "Server": "Сервер", "Printer": "Принтер", "Help": "Справка", "Firmware": "Прошивка", "Network": "Сеть", "Administration": "Администрирование", "System": "Система", "Go to": "Перейти", "Printer status": "Состояние принтера",
 
  "Printer controls": "Управление принтером",
  "Print test page": "Тестовая страница",
@@ -267,7 +322,7 @@ function language(value,save=false){
  const it=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
  while(it.nextNode()){
   const node=it.currentNode;
-  if(node.parentElement.closest('script,style,nav,#list b,#near span'))continue;
+  if(node.parentElement.closest('script,style,nav,#list b,#near span,#wifiName,#addr'))continue;
   const key=reverse.get(node.data)||node.data;
   if(Object.hasOwn(ruTexts,key))node.data=L(key);
  }
@@ -336,6 +391,9 @@ async function refresh(){
   const r=await api('/status',{cache:'no-store',signal:AbortSignal.timeout(6000)});
   if(!r.ok)throw Error();
   const [s,ip,db,ap,name,...all]=(await r.text()).split('\n');
+  $('addr').textContent=ip==='0.0.0.0'?'192.168.4.1':ip;
+  $('wifiName').textContent=ip==='0.0.0.0'?(ap==='1'?'HP1020-Setup':'—'):name+' · '+db+' dBm';
+  if(!location.hash&&ap==='1')location.hash='wifi';
   const flags=all[5]||'';
   const mode=x=>x==='1'?'WPA2':L('Open');
   $('apstate').dataset.flags=flags;
@@ -505,7 +563,7 @@ function drawStats(){
  const max=Math.max(1,...d.months.map(x=>x[1]));
  [...$('months').children].forEach((el,i)=>el.style.setProperty('--bar',100*d.months[i][1]/max+'%'));
  $('export').disabled=false;
- $('device').textContent=d.host+'.local';
+ $('address').textContent=d.host+'.local';$('device').textContent=d.host+'.local';
  document.querySelector('footer').textContent='ESP32-S3 · '+d.host+'.local · '+tr('Trusted networks only','Только для доверенной сети');
 }
 async function diagnostics(){
@@ -554,7 +612,7 @@ async function serverInfo(){
   const data=await r.json();
   if(uploading)return;
   lan=!data.reason;previous=data.previous;buttons();
-  $('version').textContent=data.version+' · '+data.slot;
+  $('rev').textContent=data.version; $('version').textContent=data.version+' · '+data.slot;
   if(!lan)$('actionmsg').textContent=L('Available on home Wi-Fi only.');
   else if($('actionmsg').textContent===L('Available on home Wi-Fi only.'))$('actionmsg').textContent='';
   $('why').textContent=L(({lan:'Connect through your home Wi-Fi.',})[data.reason]||'');
@@ -603,5 +661,35 @@ async function watch(){
 }
 async function poll(){security();if(!document.hidden&&!uploading){await refresh();await serverInfo();await diagnostics()}setTimeout(poll,12000)}
 document.addEventListener('hp-language',()=>{serverInfo();if(latest)show(latest)});
+const sections=[...document.querySelectorAll('#content>section')];
+const pages=[
+ ['home','Home','Device overview',[0,1,2]],
+ ['history','Information','Print history',[3]],
+ ['diagnostic','Information','Diagnostics',[4]],
+ ['wifi','Settings','Network settings',[6,7,9]],
+ ['access','Security','Administration',[8]],
+ ['system','Maintenance','Server settings',[5]]];
+function route(){
+ const here=pages.find(x=>x[0]===location.hash.slice(1))||pages[0];
+ function menu(id,items,col){
+  $(id).replaceChildren(...items.map(p=>{
+   const a=document.createElement('a');a.href='#'+p[0];a.textContent=L(p[col]);
+   if(id==='tabs'?p[1]===here[1]:p===here)a.setAttribute('aria-current','page');
+   return a
+  }))
+ }
+ menu('tabs',pages.filter(p=>p[0]!=='diagnostic'),1);
+ menu('sub',pages.filter(p=>p[1]===here[1]),2);
+ menu('quick',pages.filter(p=>p!==here&&p[0]!=='access'),2);
+ $('group').textContent=L(here[1]);
+ $('side').hidden=here[1]!=='Information';
+ $('content').parentNode.classList.toggle('split',!$('side').hidden);
+ sections.forEach((s,i)=>{
+  s.hidden=!here[3].includes(i);
+  if(!s.hidden&&[3,4,5].includes(i))s.firstElementChild.open=true;
+ });
+}
+window.addEventListener('hashchange',()=>{route();scrollTo(0,0)});
+document.addEventListener('hp-language',route);route();
 init();})();
 </script></html>

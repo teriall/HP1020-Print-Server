@@ -34,6 +34,10 @@ To print one A4 PWG Raster file, run `ipptool -C -tv -f sample.pwg ipp://hp1020.
 
 ## Version 1.2.0 checks
 
+The dashboard is embedded from `main/index.html`. Run `idf.py build` after UI changes. No separate web deployment is needed.
+
+Open **Maintenance → Server settings → Update over Wi-Fi**. On the older single-page dashboard, expand **Server settings** instead. Both layouts report 1.2.0. After reboot, reload the page and verify the five tabs and the printer icon. This upgrade was tested over Wi-Fi on an ESP32-S3.
+
 Upload only `build/hp1020_printserver.bin` from the home LAN. The dashboard accepts 8192–3145728 bytes including a partial final block. The ESP32 checks the project and validates the image before selecting it. Older dashboards may require a one-time USB installation. Back up settings first and avoid writing a merged image over an existing installation.
 
 To regenerate the embedded A4 pattern, run `cc -Imain tools/testpage.c main/jbig/*.c -o /tmp/hp-page && /tmp/hp-page > main/testpage.h`. Normal builds use the checked-in header.
